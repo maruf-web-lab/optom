@@ -384,6 +384,7 @@ jobs:
           git add Optom-android.apk
           if [ "$NEW_KEY" = "1" ]; then git add android-webview-key.jks; fi
           git commit -m "APK без Chrome (сборка ${{ github.run_number }})"
+          git pull --rebase origin main
           git push
 
       - uses: actions/upload-artifact@v4
