@@ -1419,7 +1419,7 @@ setTimeout(function(){window.__optomErr('Загрузка заняла слиш�
     /* ---------- установка как приложение ---------- */
     let INST = null;
     const isStandalone = () => { try {
-        return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+        return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true || !!window.AndroidBridge;
     }
     catch (e) {
         return false;
