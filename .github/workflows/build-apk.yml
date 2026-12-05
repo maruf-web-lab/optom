@@ -1,0 +1,392 @@
+name: Сборка APK (WebView, без Chrome)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-apk.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Создать проект Android
+        run: |
+          set -e
+          P=android-webview
+          rm -rf $P
+          mkdir -p $P/app/src/main/java/uz/optom/app $P/app/src/main/res/mipmap-xxxhdpi $P/app/src/main/res/mipmap-xxhdpi $P/app/src/main/res/values
+          cp icon-192.png $P/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          cp icon-192.png $P/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+
+          cat > $P/settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          rootProject.name = "OptomWebView"
+          include ':app'
+          EOF
+
+          cat > $P/build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.5.2' apply false }
+          EOF
+
+          cat > $P/gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx2g
+          EOF
+
+          cat > $P/app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' }
+          def vc = (System.getenv("VERSION_CODE") ?: "1") as int
+          android {
+              namespace 'uz.optom.app'
+              compileSdk 34
+              defaultConfig {
+                  applicationId "uz.optom.app"
+                  minSdk 21
+                  targetSdk 34
+                  versionCode vc
+                  versionName "1.0." + vc
+              }
+              signingConfigs {
+                  release {
+                      storeFile file(System.getenv("KS_FILE"))
+                      storePassword System.getenv("KS_PASS")
+                      keyAlias "optom"
+                      keyPassword System.getenv("KS_PASS")
+                  }
+              }
+              buildTypes {
+                  release {
+                      minifyEnabled false
+                      signingConfig signingConfigs.release
+                  }
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          EOF
+
+          cat > $P/app/src/main/res/values/strings.xml <<'EOF'
+          <resources><string name="app_name">Оптом</string></resources>
+          EOF
+
+          cat > $P/app/src/main/AndroidManifest.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.CAMERA" />
+              <application
+                  android:label="@string/app_name"
+                  android:icon="@mipmap/ic_launcher"
+                  android:allowBackup="true"
+                  android:theme="@android:style/Theme.Material.Light.NoActionBar">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|uiMode|smallestScreenSize"
+                      android:windowSoftInputMode="adjustResize">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > $P/app/src/main/java/uz/optom/app/MainActivity.java <<'EOF'
+          package uz.optom.app;
+
+          import android.Manifest;
+          import android.app.Activity;
+          import android.content.ContentValues;
+          import android.content.Intent;
+          import android.content.pm.PackageManager;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.Environment;
+          import android.os.StrictMode;
+          import android.provider.MediaStore;
+          import android.util.Base64;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.PermissionRequest;
+          import android.webkit.ValueCallback;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebResourceError;
+          import android.webkit.WebResourceRequest;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import android.widget.Toast;
+
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.OutputStream;
+
+          public class MainActivity extends Activity {
+
+              static final String START_URL = "https://maruf-web-lab.github.io/optom/";
+              static final String HOST = "maruf-web-lab.github.io";
+              static final int REQ_FILE = 1, REQ_CAM = 2;
+
+              WebView web;
+              ValueCallback<Uri[]> fileCb;
+              PermissionRequest pendingPerm;
+
+              static final String HOOK_JS =
+                  "(function(){if(window.__optomHook)return;window.__optomHook=1;" +
+                  "var oc=HTMLAnchorElement.prototype.click;" +
+                  "HTMLAnchorElement.prototype.click=function(){" +
+                  "var h=this.href||'',n=this.download||'';" +
+                  "if(n&&(h.indexOf('blob:')===0||h.indexOf('data:')===0)&&window.AndroidBridge){" +
+                  "fetch(h).then(function(r){return r.blob()}).then(function(b){var fr=new FileReader();" +
+                  "fr.onload=function(){AndroidBridge.saveBase64(String(fr.result),n,b.type||'')};fr.readAsDataURL(b)});return}" +
+                  "return oc.call(this)}})();";
+
+              @Override
+              protected void onCreate(Bundle state) {
+                  super.onCreate(state);
+                  StrictMode.setVmPolicy(new StrictMode.VmPolicy.Builder().build());
+                  getWindow().setStatusBarColor(0xFF1D2BD8);
+
+                  web = new WebView(this);
+                  setContentView(web);
+
+                  WebSettings s = web.getSettings();
+                  s.setJavaScriptEnabled(true);
+                  s.setDomStorageEnabled(true);
+                  s.setDatabaseEnabled(true);
+                  s.setMediaPlaybackRequiresUserGesture(false);
+                  s.setCacheMode(WebSettings.LOAD_DEFAULT);
+                  s.setAllowFileAccess(false);
+
+                  web.addJavascriptInterface(new Bridge(), "AndroidBridge");
+
+                  web.setWebViewClient(new WebViewClient() {
+                      @Override
+                      public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                          return openOutside(r.getUrl());
+                      }
+
+                      @SuppressWarnings("deprecation")
+                      @Override
+                      public boolean shouldOverrideUrlLoading(WebView v, String url) {
+                          return openOutside(Uri.parse(url));
+                      }
+
+                      @Override
+                      public void onPageFinished(WebView v, String url) {
+                          v.evaluateJavascript(HOOK_JS, null);
+                      }
+
+                      @Override
+                      public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
+                          if (r.isForMainFrame()) {
+                              v.loadDataWithBaseURL(null,
+                                  "<html><body style='font-family:sans-serif;padding:24px;text-align:center'>" +
+                                  "<h2>Нет связи</h2><p>Для самого первого запуска нужен интернет. " +
+                                  "Потом программа работает и без него.</p>" +
+                                  "<p><a href='" + START_URL + "'>Попробовать ещё раз</a></p></body></html>",
+                                  "text/html", "utf-8", null);
+                          }
+                      }
+                  });
+
+                  web.setWebChromeClient(new WebChromeClient() {
+                      @Override
+                      public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                          if (fileCb != null) fileCb.onReceiveValue(null);
+                          fileCb = cb;
+                          try {
+                              startActivityForResult(p.createIntent(), REQ_FILE);
+                          } catch (Exception ex) {
+                              fileCb = null;
+                              return false;
+                          }
+                          return true;
+                      }
+
+                      @Override
+                      public void onPermissionRequest(final PermissionRequest req) {
+                          runOnUiThread(() -> {
+                              if (Build.VERSION.SDK_INT >= 23
+                                  && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                                  pendingPerm = req;
+                                  requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAM);
+                              } else {
+                                  req.grant(req.getResources());
+                              }
+                          });
+                      }
+                  });
+
+                  web.setDownloadListener((url, ua, cd, mime, len) -> {
+                      if (url.startsWith("blob:") || url.startsWith("data:")) {
+                          web.evaluateJavascript(
+                              "fetch('" + url + "').then(function(r){return r.blob()}).then(function(b){var fr=new FileReader();" +
+                              "fr.onload=function(){AndroidBridge.saveBase64(String(fr.result),'','" + (mime == null ? "" : mime) + "')};fr.readAsDataURL(b)})",
+                              null);
+                      } else {
+                          openOutside(Uri.parse(url));
+                      }
+                  });
+
+                  if (state != null) web.restoreState(state);
+                  else web.loadUrl(START_URL);
+              }
+
+              boolean openOutside(Uri u) {
+                  if (u == null) return false;
+                  String scheme = u.getScheme() == null ? "" : u.getScheme();
+                  if ((scheme.equals("https") || scheme.equals("http")) && HOST.equals(u.getHost())) return false;
+                  if (scheme.equals("blob") || scheme.equals("data") || scheme.equals("about")) return false;
+                  try {
+                      startActivity(new Intent(Intent.ACTION_VIEW, u));
+                  } catch (Exception ignored) { }
+                  return true;
+              }
+
+              @Override
+              protected void onSaveInstanceState(Bundle out) {
+                  super.onSaveInstanceState(out);
+                  web.saveState(out);
+              }
+
+              @Override
+              protected void onActivityResult(int code, int result, Intent data) {
+                  super.onActivityResult(code, result, data);
+                  if (code == REQ_FILE && fileCb != null) {
+                      fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+                      fileCb = null;
+                  }
+              }
+
+              @Override
+              public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+                  super.onRequestPermissionsResult(code, perms, res);
+                  if (code == REQ_CAM && pendingPerm != null) {
+                      if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED)
+                          pendingPerm.grant(pendingPerm.getResources());
+                      else
+                          pendingPerm.deny();
+                      pendingPerm = null;
+                  }
+              }
+
+              @SuppressWarnings("deprecation")
+              @Override
+              public void onBackPressed() {
+                  if (web != null && web.canGoBack()) web.goBack();
+                  else super.onBackPressed();
+              }
+
+              static String mimeFor(String name, String mime) {
+                  if (mime != null && mime.length() > 0) return mime;
+                  String n = name.toLowerCase();
+                  if (n.endsWith(".xlsx")) return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+                  if (n.endsWith(".json")) return "application/json";
+                  if (n.endsWith(".csv")) return "text/csv";
+                  return "application/octet-stream";
+              }
+
+              static String extFor(String mime) {
+                  if (mime == null) return ".bin";
+                  if (mime.contains("spreadsheet")) return ".xlsx";
+                  if (mime.contains("json")) return ".json";
+                  if (mime.contains("csv")) return ".csv";
+                  return ".bin";
+              }
+
+              class Bridge {
+                  @JavascriptInterface
+                  public void saveBase64(String dataUrl, String name, String mime) {
+                      try {
+                          byte[] bytes = Base64.decode(dataUrl.substring(dataUrl.indexOf(',') + 1), Base64.DEFAULT);
+                          if (name == null || name.length() == 0) name = "optom-" + System.currentTimeMillis() + extFor(mime);
+                          final String fname = name;
+                          final String fmime = mimeFor(name, mime);
+                          Uri uri;
+                          if (Build.VERSION.SDK_INT >= 29) {
+                              ContentValues cv = new ContentValues();
+                              cv.put(MediaStore.Downloads.DISPLAY_NAME, fname);
+                              cv.put(MediaStore.Downloads.MIME_TYPE, fmime);
+                              cv.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                              uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                              try (OutputStream os = getContentResolver().openOutputStream(uri)) { os.write(bytes); }
+                          } else {
+                              File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                              if (dir != null && !dir.exists()) dir.mkdirs();
+                              File f = new File(dir, fname);
+                              try (FileOutputStream os = new FileOutputStream(f)) { os.write(bytes); }
+                              uri = Uri.fromFile(f);
+                          }
+                          final Uri furi = uri;
+                          runOnUiThread(() -> {
+                              Toast.makeText(MainActivity.this, "Сохранено в «Загрузки»: " + fname, Toast.LENGTH_LONG).show();
+                              Intent send = new Intent(Intent.ACTION_SEND);
+                              send.setType(fmime);
+                              send.putExtra(Intent.EXTRA_STREAM, furi);
+                              send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                              try { startActivity(Intent.createChooser(send, "Отправить файл")); } catch (Exception ignored) { }
+                          });
+                      } catch (Exception e) {
+                          runOnUiThread(() -> Toast.makeText(MainActivity.this, "Не удалось сохранить файл: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                      }
+                  }
+              }
+          }
+          EOF
+
+      - name: Ключ подписи
+        env:
+          KS_PASS: optom-webview-2026
+        run: |
+          set -e
+          if [ ! -f android-webview-key.jks ]; then
+            keytool -genkeypair -keystore android-webview-key.jks -storepass "$KS_PASS" -keypass "$KS_PASS" -alias optom -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Optom, O=Optom, C=UZ"
+            echo "NEW_KEY=1" >> $GITHUB_ENV
+          fi
+
+      - name: Собрать APK
+        env:
+          KS_PASS: optom-webview-2026
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          set -e
+          export KS_FILE="$GITHUB_WORKSPACE/android-webview-key.jks"
+          cd android-webview
+          gradle --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Optom-android.apk"
+          ls -la "$GITHUB_WORKSPACE/Optom-android.apk"
+
+      - name: Сохранить APK в репозиторий
+        run: |
+          set -e
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add Optom-android.apk
+          if [ "$NEW_KEY" = "1" ]; then git add android-webview-key.jks; fi
+          git commit -m "APK без Chrome (сборка ${{ github.run_number }})"
+          git push
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Optom-android
+          path: Optom-android.apk
