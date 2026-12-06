@@ -1,0 +1,39 @@
+{
+ "id": "./",
+ "name": "Optom — distribyutsiya",
+ "short_name": "Optom",
+ "description": "Ulgurji savdogarning ombori, savdosi, qarzlari va kassasi — internetsiz ishlaydi",
+ "lang": "uz",
+ "dir": "ltr",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#fff6f9",
+ "theme_color": "#e83e8c",
+ "categories": [
+  "business",
+  "finance",
+  "productivity"
+ ],
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
