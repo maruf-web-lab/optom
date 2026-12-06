@@ -164,7 +164,7 @@ jobs:
               protected void onCreate(Bundle state) {
                   super.onCreate(state);
                   StrictMode.setVmPolicy(new StrictMode.VmPolicy.Builder().build());
-                  getWindow().setStatusBarColor(0xFF1D2BD8);
+                  getWindow().setStatusBarColor(0xFFE83E8C);
 
                   web = new WebView(this);
                   setContentView(web);
