@@ -786,4 +786,8 @@ D = {
 "Удалить ключ ИИ из этого телефона?":"SI kaliti shu telefondan o‘chirilsinmi?",
 "общий ключ компании, настраивать ничего не нужно.":"kompaniyaning umumiy kaliti, hech narsa sozlash shart emas.",
 "Скопируйте ключ и вставьте ниже.":"Kalitni nusxalang va quyiga qo‘ying.",
+"Доставка и сбор денег":"Yetkazish va yig‘ilgan pul",
+"Доставлено товара":"Yetkazilgan tovar",
+"Собрано денег":"Yig‘ilgan pul",
+"от покупателей":"xaridorlardan",
 }
