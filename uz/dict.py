@@ -752,4 +752,6 @@ D = {
 "Удалить заявку?":"Buyurtma o‘chirilsinmi?",
 "Товары по заявкам (":"Buyurtmalar bo‘yicha tovarlar (",
 "Скажите или напишите команду":"Buyruqni ayting yoki yozing",
+"Ничего не распознано — попробуйте ещё раз":"Hech narsa tanilmadi — qayta urinib ko‘ring",
+"На телефоне нет распознавания речи Google — продиктуйте через микрофон на клавиатуре":"Telefonda Google nutqni tanish yo‘q — klaviaturadagi mikrofon orqali ayting",
 }
