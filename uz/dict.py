@@ -784,4 +784,5 @@ D = {
 "Вставьте ключ полностью":"Kalitni to‘liq qo‘ying",
 "ИИ подключён":"SI ulandi",
 "Удалить ключ ИИ из этого телефона?":"SI kaliti shu telefondan o‘chirilsinmi?",
+"общий ключ компании, настраивать ничего не нужно.":"kompaniyaning umumiy kaliti, hech narsa sozlash shart emas.",
 }
