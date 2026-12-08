@@ -694,4 +694,5 @@ D = {
 "Учтепа, 14 кв.":"Uchtepa, 14-mavze",
 "Мирзо Улугбек, Буюк Ипак Йули":"Mirzo Ulug‘bek, Buyuk Ipak Yo‘li",
 "Очистить: ниже, раздел «Данные»":"Tozalash: pastda, «Maʼlumotlar» bo‘limi",
+"Красным с минусом — предоплата (аванс).":"Qizil rangda minus bilan — oldindan to‘lov (avans).",
 }
