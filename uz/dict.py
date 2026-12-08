@@ -3,6 +3,12 @@
 
 # Целые строки кода/текста, которые нужно перестроить (порядок слов в узбекском другой).
 PRE = [
+ ('В файле ${L2.length} товаров${wp?", с ценами — "+wp:""}. Новых: ${nw}, обновится: ${up} (группа, ед., штрихкод и цены, если они есть в файле). Документы и остатки не меняются. Загрузить?',
+  'Faylda ${L2.length} ta tovar${wp?", narxi borlari — "+wp:""}. Yangi: ${nw}, yangilanadi: ${up} (guruh, o‘lchov birligi, shtrix-kod va narxlar — faylda bo‘lsa). Hujjatlar va qoldiqlar o‘zgarmaydi. Yuklansinmi?'),
+ ('Готово: добавлено ${nw}, обновлено ${up}',
+  'Tayyor: qo‘shildi ${nw}, yangilandi ${up}'),
+ ('<p class="note">Выгрузите из 1С прайс-лист или список номенклатуры в файл .xlsx (или .csv) и выберите его здесь. Нужна колонка «Наименование»; группы, ед. изм., штрихкод и цены (сум, $, закупка) подхватятся, если они есть. Совпадающие по названию или штрихкоду товары обновятся, новые добавятся.</p>',
+  '<p class="note">1C dan prays-list yoki nomenklatura ro‘yxatini .xlsx (yoki .csv) faylga saqlang va shu yerda tanlang. «Наименование» ustuni kerak; guruhlar, o‘lchov birligi, shtrix-kod va narxlar (so‘m, $, xarid) bo‘lsa, ular ham olinadi. Nomi yoki shtrix-kodi mos tovarlar yangilanadi, yangilari qo‘shiladi.</p>'),
  ('Восстановить копию? В ней ${a.prods.length} товаров и ${a.docs.length} документов. Текущие данные будут заменены.',
   'Nusxa tiklansinmi? Unda ${a.prods.length} ta tovar va ${a.docs.length} ta hujjat bor. Joriy maʼlumotlar almashtiriladi.'),
  ('Средние продажи за ${d.set.ana} дн. Заказ, если запаса меньше чем на ${d.set.min} дн.; заказываем на ${d.set.target} дн. Параметры — в «Профиле».',
@@ -790,4 +796,12 @@ D = {
 "Доставлено товара":"Yetkazilgan tovar",
 "Собрано денег":"Yig‘ilgan pul",
 "от покупателей":"xaridorlardan",
+"Читаю файл…":"Fayl o‘qilmoqda…",
+"Сохраните файл в 1С как .xlsx (Лист Excel 2007), не .xls":"1C da faylni .xls emas, .xlsx (Excel 2007 varag‘i) qilib saqlang",
+"Этот телефон не читает .xlsx — сохраните файл как .csv":"Bu telefon .xlsx ni o‘qiy olmaydi — faylni .csv qilib saqlang",
+"Не удалось прочитать файл":"Faylni o‘qib bo‘lmadi",
+"В файле не найдены товары: нужна колонка «Наименование» или «Номенклатура»":"Faylda tovarlar topilmadi: «Наименование» yoki «Номенклатура» ustuni kerak",
+"Загрузить":"Yuklash",
+"Товары из 1С / Excel":"1C / Exceldan tovarlar",
+"Загрузить товары из файла":"Tovarlarni fayldan yuklash",
 }
