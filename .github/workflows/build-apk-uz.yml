@@ -106,6 +106,11 @@ jobs:
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.CAMERA" />
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <queries>
+                  <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH" /></intent>
+                  <intent><action android:name="android.speech.RecognitionService" /></intent>
+              </queries>
               <application
                   android:label="@string/app_name"
                   android:icon="@mipmap/ic_launcher"
@@ -139,6 +144,7 @@ jobs:
           import android.os.Environment;
           import android.os.StrictMode;
           import android.provider.MediaStore;
+          import android.speech.RecognizerIntent;
           import android.util.Base64;
           import android.webkit.JavascriptInterface;
           import android.webkit.PermissionRequest;
@@ -154,12 +160,14 @@ jobs:
           import java.io.File;
           import java.io.FileOutputStream;
           import java.io.OutputStream;
+          import java.util.ArrayList;
+          import org.json.JSONObject;
 
           public class MainActivity extends Activity {
 
               static final String START_URL = "https://maruf-web-lab.github.io/optom/uz/";
               static final String HOST = "maruf-web-lab.github.io";
-              static final int REQ_FILE = 1, REQ_CAM = 2;
+              static final int REQ_FILE = 1, REQ_CAM = 2, REQ_VOICE = 3;
 
               WebView web;
               ValueCallback<Uri[]> fileCb;
@@ -287,6 +295,15 @@ jobs:
               @Override
               protected void onActivityResult(int code, int result, Intent data) {
                   super.onActivityResult(code, result, data);
+                  if (code == REQ_VOICE) {
+                      String text = "";
+                      if (result == RESULT_OK && data != null) {
+                          ArrayList<String> r = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+                          if (r != null && r.size() > 0) text = r.get(0);
+                      }
+                      web.evaluateJavascript("window.__optomVoice&&window.__optomVoice(" + JSONObject.quote(text) + ")", null);
+                      return;
+                  }
                   if (code == REQ_FILE && fileCb != null) {
                       fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
                       fileCb = null;
@@ -330,6 +347,30 @@ jobs:
               }
 
               class Bridge {
+                  @JavascriptInterface
+                  public boolean canListen() {
+                      try {
+                          return new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).resolveActivity(getPackageManager()) != null;
+                      } catch (Exception e) {
+                          return false;
+                      }
+                  }
+
+                  @JavascriptInterface
+                  public void listen(final String lang) {
+                      runOnUiThread(() -> {
+                          try {
+                              Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                              i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                              i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang == null || lang.length() == 0 ? "ru-RU" : lang);
+                              i.putExtra(RecognizerIntent.EXTRA_PROMPT, "Gapiring…");
+                              startActivityForResult(i, REQ_VOICE);
+                          } catch (Exception e) {
+                              web.evaluateJavascript("window.__optomVoiceErr&&window.__optomVoiceErr()", null);
+                          }
+                      });
+                  }
+
                   @JavascriptInterface
                   public void saveBase64(String dataUrl, String name, String mime) {
                       try {
