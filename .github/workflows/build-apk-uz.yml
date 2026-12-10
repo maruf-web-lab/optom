@@ -1,15 +1,20 @@
-name: Сборка узбекской версии (uz/ и APK без Chrome)
+name: Сборка языковых версий (uz, uzc, tj) и APK без Chrome
 
 on:
   workflow_dispatch:
   push:
     paths:
       - '.github/workflows/build-apk-uz.yml'
-      - 'uz/dict.py'
-      - 'uz/build_uz.py'
+      - 'uz/*.py'
+      - 'index.html'
+      - 'sw.js'
 
 permissions:
   contents: write
+
+concurrency:
+  group: build-langs
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -17,15 +22,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Узбекская версия страницы (uz/index.html)
+      - name: Языковые версии страницы (uz/, uzc/, tj/)
         run: |
           set -e
           python3 uz/build_uz.py
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add uz
+          git add uz uzc tj
           if ! git diff --cached --quiet; then
-            git commit -m "Узбекская версия страницы"
+            git commit -m "Языковые версии страницы"
             git pull --rebase origin main
             git push
           fi
