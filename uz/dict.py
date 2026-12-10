@@ -819,4 +819,6 @@ D = {
 "Список покупателей и поставщиков с их долгами":"Xaridor va taʼminotchilar ro‘yxati, qarzlari bilan",
 "Список: кому мы должны":"Ro‘yxat: biz kimga qarzdormiz",
 "Список должников":"Qarzdorlar ro‘yxati",
+"Язык":"Til",
+"Деньги в кассе, доставка и собранные деньги, приходы, расходы и документы":"Kassadagi pul, yetkazish va yig‘ilgan pul, kirim, chiqim va hujjatlar",
 }
