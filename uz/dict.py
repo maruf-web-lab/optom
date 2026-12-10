@@ -812,4 +812,11 @@ D = {
 "Загрузить":"Yuklash",
 "Товары из 1С / Excel":"1C / Exceldan tovarlar",
 "Загрузить товары из файла":"Tovarlarni fayldan yuklash",
+"Итог по долгам в долларах":"Qarzlar yakuni dollarda",
+"Отгрузки и оплаты покупателей и поставщиков, должники и переплаты":"Xaridor va taʼminotchilar bo‘yicha yuklash va to‘lovlar, qarzdorlar va ortiqcha to‘lovlar",
+"Отгрузки и оплаты покупателей и поставщиков за период":"Davr bo‘yicha xaridor va taʼminotchilarga yuklash va to‘lovlar",
+"Должники и переплаты":"Qarzdorlar va ortiqcha to‘lovlar",
+"Список покупателей и поставщиков с их долгами":"Xaridor va taʼminotchilar ro‘yxati, qarzlari bilan",
+"Список: кому мы должны":"Ro‘yxat: biz kimga qarzdormiz",
+"Список должников":"Qarzdorlar ro‘yxati",
 }
