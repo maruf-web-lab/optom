@@ -14,13 +14,13 @@ UZC_PRE = [(a, 'lang="uz-Cyrl"' if b == 'lang="uz"' else TR.code(b)) for a, b in
 
 LANGS = [
     dict(code='uz', out='uz', PRE=UZ.PRE, D=UZ.D,
-         name='Optom — distribyutsiya', desc='Ulgurji savdogarning ombori, savdosi, qarzlari va kassasi — internetsiz ishlaydi',
+         name='OPTOVIK — distribyutsiya', desc='Ulgurji savdogarning ombori, savdosi, qarzlari va kassasi — internetsiz ishlaydi',
          lang='uz', off='Aloqa yo‘q'),
     dict(code='uzc', out='uzc', PRE=UZC_PRE, D=UZC_D,
-         name='Optom — дистрибуция', desc='Улгуржи савдогарнинг омбори, савдоси, қарзлари ва кассаси — интернетсиз ишлайди',
+         name='ОПТОВИК — дистрибуция', desc='Улгуржи савдогарнинг омбори, савдоси, қарзлари ва кассаси — интернетсиз ишлайди',
          lang='uz-Cyrl', off='Алоқа йўқ'),
     dict(code='tj', out='tj', PRE=TJ.PRE, D=TJ.D,
-         name='Optom — дистрибутсия', desc='Анбор, фурӯш, қарзҳо ва кассаи савдогари якдафъа — бе интернет кор мекунад',
+         name='ОПТОВИК — дистрибутсия', desc='Анбор, фурӯш, қарзҳо ва кассаи савдогари якдафъа — бе интернет кор мекунад',
          lang='tg', off='Алоқа нест'),
 ]
 
@@ -50,7 +50,7 @@ for L in LANGS:
     if miss: print('::warning::%s untranslated: ' % L['code'] + ' | '.join(miss))
     open(f'{OUT}/index.html', 'w', encoding='utf-8').write(s)
     m = json.load(open(f'{SRC}/manifest.webmanifest', encoding='utf-8'))
-    m.update(name=L['name'], short_name='Optom', lang=L['lang'], description=L['desc'])
+    m.update(name=L['name'], short_name='OPTOVIK' if L['code']=='uz' else 'ОПТОВИК', lang=L['lang'], description=L['desc'])
     json.dump(m, open(f'{OUT}/manifest.webmanifest', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     sw = open(f'{SRC}/sw.js', encoding='utf-8').read().replace('Нет связи', L['off'])
     sw = re.sub(r'/\*uz\*/[^\n]*\n', '', sw)
