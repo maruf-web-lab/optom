@@ -1,0 +1,47 @@
+name: Сборка модуля облака (fb.js)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'firebase/fb-entry.js'
+      - '.github/workflows/build-fb.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-fb
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Собрать fb.js из firebase/fb-entry.js
+        run: |
+          set -e
+          mkdir -p /tmp/fb
+          cp firebase/fb-entry.js /tmp/fb/entry.js
+          cd /tmp/fb
+          npm init -y > /dev/null
+          npm i firebase@11.10.0 esbuild@0.28.2 > /dev/null
+          npx esbuild entry.js --bundle --minify --format=iife --target=es2019 --legal-comments=none --outfile="$GITHUB_WORKSPACE/fb.js"
+          ls -la "$GITHUB_WORKSPACE/fb.js"
+
+      - name: Сохранить fb.js в репозиторий
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add fb.js
+          if ! git diff --cached --quiet; then
+            git commit -m "Модуль облака fb.js"
+            git pull --rebase origin main
+            git push
+          fi
