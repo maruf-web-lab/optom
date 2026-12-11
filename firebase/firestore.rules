@@ -10,6 +10,17 @@ service cloud.firestore {
     function co(cid) { return get(/databases/$(db)/documents/companies/$(cid)).data; }
     function member(cid) { return signed() && exists(/databases/$(db)/documents/companies/$(cid)/members/$(request.auth.uid)); }
     function owner(cid) { return signed() && co(cid).owner == request.auth.uid; }
+    // «Сегодня» по времени сервера в Узбекистане (UTC+5), номер дня от 1970-01-01
+    function today() { return math.floor((request.time.toMillis() + 18000000) / 86400000); }
+    // Доставщик: только заявки (o_) и оплаты от покупателей (d_, t == 'pin') за сегодня; нумерация (seq)
+    function agentWrite(key) {
+      let isOrd = key.matches('o_.*');
+      let isDoc = key.matches('d_.*');
+      let nd = request.resource.data;
+      let newOk = nd.get('del', false) == true || (nd.get('dn', -1) == today() && (isOrd || nd.get('t', '') == 'pin'));
+      let oldOk = resource == null || (resource.data.get('dn', -1) == today() && (isOrd || resource.data.get('t', '') == 'pin'));
+      return key == 'seq' || ((isOrd || isDoc) && newOk && oldOk);
+    }
 
     match /users/{uid} {
       allow read, write: if signed() && request.auth.uid == uid;
@@ -30,7 +41,8 @@ service cloud.firestore {
         allow delete: if owner(cid) && uid != request.auth.uid;
       }
       match /rec/{key} {
-        allow read, write: if member(cid);
+        allow read: if member(cid);
+        allow write: if owner(cid) || (member(cid) && agentWrite(key));
       }
     }
   }
