@@ -83,7 +83,7 @@ jobs:
           EOF
 
           cat > $P/app/src/main/res/values/strings.xml <<'EOF'
-          <resources><string name="app_name">Оптом</string></resources>
+          <resources><string name="app_name">ОПТОВИК</string></resources>
           EOF
 
           cat > $P/app/src/main/AndroidManifest.xml <<'EOF'
