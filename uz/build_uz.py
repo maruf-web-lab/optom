@@ -57,3 +57,13 @@ for L in LANGS:
     open(f'{OUT}/sw.js', 'w', encoding='utf-8').write(sw)
     for f in ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']:
         shutil.copy(f'{SRC}/{f}', f'{OUT}/{f}')
+    # модуль сотрудников ext.js: без комментариев, строки — по тому же словарю
+    if os.path.exists(f'{SRC}/ext.js'):
+        e = open(f'{SRC}/ext.js', encoding='utf-8').read()
+        e = re.sub(r'(?m)^[ \t]*/\*[\s\S]*?\*/[ \t]*\n', '', e)
+        e = re.sub(r'(?m)^[ \t]*//[^\n]*\n', '', e)
+        miss.clear()
+        e = pat.sub(rep, e)
+        print(L['code'], 'ext.js missing:', miss)
+        if miss: print('::warning::%s ext.js untranslated: ' % L['code'] + ' | '.join(miss))
+        open(f'{OUT}/ext.js', 'w', encoding='utf-8').write(e)
