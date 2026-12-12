@@ -4,12 +4,24 @@ rules_version = '2';
 // companies/{cid}        — фирма: название, руководитель (owner), код приглашения
 // companies/{cid}/members — сотрудники фирмы (руководитель и доставщики)
 // companies/{cid}/rec     — данные программы: товары, контрагенты, документы, заявки
+// lic/{cid}               — до какого числа оплачена фирма (until, миллисекунды). Продлевает только владелец программы
+// lic/{cid}/pay/{id}       — история оплат (только владелец программы)
+// trials/{uid}            — человек уже брал бесплатные 5 дней
+// seen/{cid}              — когда фирма последний раз заходила
+// cfg/app                 — контакт для оплаты, виден всем
+// admins/{uid}            — владельцы программы (создаётся только вручную в консоли Firebase)
 service cloud.firestore {
   match /databases/{db}/documents {
     function signed() { return request.auth != null; }
     function co(cid) { return get(/databases/$(db)/documents/companies/$(cid)).data; }
     function member(cid) { return signed() && exists(/databases/$(db)/documents/companies/$(cid)/members/$(request.auth.uid)); }
     function owner(cid) { return signed() && co(cid).owner == request.auth.uid; }
+    function boss() { return signed() && exists(/databases/$(db)/documents/admins/$(request.auth.uid)); }
+    // Фирма оплачена: срок в lic/{cid} ещё не прошёл
+    function paid(cid) {
+      let l = /databases/$(db)/documents/lic/$(cid);
+      return exists(l) && get(l).data.until > request.time.toMillis();
+    }
     // «Сегодня» по времени сервера в Узбекистане (UTC+5), номер дня от 1970-01-01
     function today() { return math.floor((request.time.toMillis() + 18000000) / 86400000); }
     // Доставщик: только заявки (o_) и оплаты от покупателей (d_, t == 'pin') за сегодня; нумерация (seq)
@@ -27,11 +39,11 @@ service cloud.firestore {
     }
     match /companies/{cid} {
       allow create: if signed() && request.resource.data.owner == request.auth.uid;
-      allow read: if member(cid);
+      allow read: if member(cid) || boss();
       allow update: if owner(cid) && request.resource.data.owner == resource.data.owner;
 
       match /members/{uid} {
-        allow read: if member(cid);
+        allow read: if member(cid) || boss();
         allow create: if signed() && request.auth.uid == uid
                       && request.resource.data.code == co(cid).code
                       && (request.resource.data.role == 'agent' || co(cid).owner == request.auth.uid);
@@ -41,9 +53,41 @@ service cloud.firestore {
         allow delete: if owner(cid) && uid != request.auth.uid;
       }
       match /rec/{key} {
-        allow read: if member(cid);
-        allow write: if owner(cid) || (member(cid) && agentWrite(key));
+        allow read: if member(cid) && paid(cid);
+        allow write: if paid(cid) && (owner(cid) || (member(cid) && agentWrite(key)));
       }
+    }
+
+    match /admins/{uid} {
+      allow read: if signed() && request.auth.uid == uid;
+      allow write: if false;
+    }
+    match /cfg/{id} {
+      allow read: if true;
+      allow write: if boss();
+    }
+    match /trials/{uid} {
+      allow read: if signed() && (request.auth.uid == uid || boss());
+      allow create: if signed() && request.auth.uid == uid;
+      allow update, delete: if false;
+    }
+    match /lic/{cid} {
+      allow read: if member(cid) || boss();
+      // Бесплатные 5 дней: один раз на человека, только руководитель своей новой фирмы
+      allow create: if (owner(cid)
+                        && !exists(/databases/$(db)/documents/trials/$(request.auth.uid))
+                        && existsAfter(/databases/$(db)/documents/trials/$(request.auth.uid))
+                        && request.resource.data.until is int
+                        && request.resource.data.until <= request.time.toMillis() + 5 * 86400000 + 3600000)
+                    || boss();
+      allow update, delete: if boss();
+      match /pay/{id} {
+        allow read, write: if boss();
+      }
+    }
+    match /seen/{cid} {
+      allow read: if boss();
+      allow write: if member(cid);
     }
   }
 }
