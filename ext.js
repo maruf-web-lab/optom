@@ -150,6 +150,7 @@
     x_pick: "Сборочный лист", x_inv: "Инвентаризация", x_po: "Заказы поставщикам", x_poe: "Заказ поставщику", x_recon: "Сверка склада за день",
   };
   const RV = {};
+  const TOOLH = [];
 
   // ---- инструменты в «Отчётах» ----
   const tools = () => {
@@ -182,6 +183,7 @@
       L.push(item("go:x_inv", "Инвентаризация", "Пересчёт товара со сканером"));
       L.push(item("go:x_recon", "Сверка склада за день", "Реализация и остатки по каждому товару"));
     }
+    for (const h of TOOLH) { try { const x = h(r); if (x) L.push(...[].concat(x)); } catch (e) { console.error(e); } }
     if (!L.length) return "";
     let low = "";
     if (r === "wh") {
@@ -801,5 +803,7 @@
   const tick = () => { try { xStart(); } catch (e) {} };
   const wait = () => { if (!O.d) return setTimeout(wait, 200); tick(); setInterval(tick, 5000); };
   wait();
-  window.OPTX = { X, RV, ACT, holdReason, agingOf, stockAt };
+  window.OPTX = { X, RV, ACT, VIEWS, ROLEOK, ACTROLE, TOOLH, holdReason, agingOf, stockAt, xget, xset, live, members, agentsSync, item, btn, form, bar, two, cs, role, is, today, fmtD, num, money, usd, toUsd, planOf, factOf, monthKey, collected, redraw, esc, WD, weekday };
+  // второй модуль: склады, зарплата, заказы магазинов
+  const s2 = document.createElement("script"); s2.src = "ext2.js?v=1"; document.head.appendChild(s2);
 })();
