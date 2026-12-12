@@ -12,6 +12,9 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    concurrency:
+      group: apk-sign
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
 
@@ -55,7 +58,7 @@ jobs:
               namespace 'uz.optom.app'
               compileSdk 34
               defaultConfig {
-                  applicationId "uz.optom.app"
+                  applicationId "uz.optovik.app"
                   minSdk 21
                   targetSdk 34
                   versionCode vc
@@ -397,21 +400,28 @@ jobs:
 
       - name: Ключ подписи
         env:
-          KS_PASS: optom-webview-2026
+          KS_PASS: ${{ secrets.KS_PASS }}
         run: |
           set -e
-          if [ ! -f android-webview-key.jks ]; then
-            keytool -genkeypair -keystore android-webview-key.jks -storepass "$KS_PASS" -keypass "$KS_PASS" -alias optom -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Optom, O=Optom, C=UZ"
+          if [ ${#KS_PASS} -lt 12 ]; then
+            echo "::error::Нет секрета KS_PASS (минимум 12 символов). Settings → Secrets and variables → Actions → New repository secret"
+            exit 1
+          fi
+          git fetch -q origin main
+          git checkout origin/main -- optovik-key.p12 2>/dev/null || true
+          if [ ! -f optovik-key.p12 ]; then
+            keytool -genkeypair -storetype PKCS12 -keystore optovik-key.p12 -storepass "$KS_PASS" -keypass "$KS_PASS" -alias optom -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=OPTOVIK, O=OPTOVIK, C=UZ"
             echo "NEW_KEY=1" >> $GITHUB_ENV
           fi
+          keytool -list -keystore optovik-key.p12 -storepass "$KS_PASS" >/dev/null
 
       - name: Собрать APK
         env:
-          KS_PASS: optom-webview-2026
+          KS_PASS: ${{ secrets.KS_PASS }}
           VERSION_CODE: ${{ github.run_number }}
         run: |
           set -e
-          export KS_FILE="$GITHUB_WORKSPACE/android-webview-key.jks"
+          export KS_FILE="$GITHUB_WORKSPACE/optovik-key.p12"
           cd android-webview
           gradle --no-daemon assembleRelease
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Optom-android.apk"
@@ -423,7 +433,8 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add Optom-android.apk
-          if [ "$NEW_KEY" = "1" ]; then git add android-webview-key.jks; fi
+          if [ "$NEW_KEY" = "1" ]; then git add optovik-key.p12; fi
+          git rm -q --cached --ignore-unmatch android-webview-key.jks
           git commit -m "APK без Chrome (сборка ${{ github.run_number }})"
           git pull --rebase origin main
           git push
