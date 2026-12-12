@@ -1211,4 +1211,8 @@ D = {
 "закрыт. Изменить документ нельзя.":"gacha yopilgan. Hujjatni o‘zgartirib bo‘lmaydi.",
 "Заявка ждёт одобрения — отгружать нельзя":"Buyurtma tasdiqlashni kutmoqda — yuklab berib bo‘lmaydi",
 "Заявка ждёт одобрения:":"Buyurtma tasdiqlashni kutmoqda:",
+# профиль
+"Данные фирмы хранятся в облаке и не пропадут при смене телефона. Файл копии — запасной архив на всякий случай.":"Firma maʼlumotlari bulutda saqlanadi va telefon almashtirilganda yo‘qolmaydi. Nusxa fayli — ehtiyot uchun zaxira arxiv.",
+"Код приглашения для сотрудников":"Xodimlar uchun taklif kodi",
+"Сотрудник устанавливает «ОПТОВИК», нажимает «Присоединиться к фирме по коду» и вводит этот код. Роль назначьте в списке ниже.":"Xodim «OPTOVIK»ni o‘rnatadi, «Kod orqali firmaga qo‘shilish» tugmasini bosadi va shu kodni kiritadi. Rolni quyidagi ro‘yxatda belgilang.",
 }
