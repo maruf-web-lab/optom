@@ -399,3 +399,4 @@
   setInterval(tick, 10000);
   window.OPTX2 = { stockWh, whList, myWh, salCalc, shopPayload, catPayload, publish, takeOrder, actOf, shipped };
 })();
+;(function(){try{var s=document.createElement("script");s.src=(window.OPTOM_PL==="ru"?"./":"../")+"ext3.js?v=1";document.head.appendChild(s)}catch(e){}})();
