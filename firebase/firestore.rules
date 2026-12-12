@@ -38,6 +38,14 @@ service cloud.firestore {
       let oldOk = resource == null || (resource.data.get('dn', -1) == today() && (isOrd || resource.data.get('t', '') == 'pin'));
       return key == 'seq' || ((isOrd || isDoc) && newOk && oldOk);
     }
+    // Доставщик: заявки только на сегодняшнюю дату (od — дата заявки), оплаты — как в agentWrite
+    function deliverWrite(key) {
+      let nd = request.resource.data;
+      let isOrd = key.matches('o_.*');
+      let ordOk = (nd.get('del', false) == true || nd.get('od', -1) == today())
+                  && (resource == null || resource.data.get('od', resource.data.get('dn', -1)) == today());
+      return isOrd ? ordOk : agentWrite(key);
+    }
     // Права сотрудников (кроме руководителя) на данные фирмы
     function staffWrite(cid, key) {
       let r = get(/databases/$(db)/documents/companies/$(cid)/members/$(request.auth.uid)).data.role;
@@ -47,7 +55,7 @@ service cloud.firestore {
       let isDoc = key.matches('d_.*');
       let whT = ['sale', 'ret', 'purch', 'retp', 'off'];
       return r == 'acc'
-        || (r == 'agent' && agentWrite(key))
+        || (r == 'agent' && deliverWrite(key))
         || (r == 'sales' && (agentWrite(key) || (key.matches('c_.*') && resource == null)))
         || (r == 'sv' && (key == 'seq' || key == 'rem' || key.matches('o_.*') || key.matches('c_.*')
               || (isDoc && (del || nt == 'pin') && (resource == null || ot == 'pin'))))
