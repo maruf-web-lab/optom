@@ -2,7 +2,8 @@ rules_version = '2';
 // Правила облачной базы «Оптом».
 // users/{uid}            — к какой фирме привязан человек (видит только он сам)
 // companies/{cid}        — фирма: название, руководитель (owner), код приглашения
-// companies/{cid}/members — сотрудники фирмы (руководитель и доставщики)
+// companies/{cid}/members — сотрудники фирмы: owner — руководитель, agent — доставщик, sales — агент,
+//                           sv — супервайзер, acc — бухгалтер, wh — завсклад
 // companies/{cid}/rec     — данные программы: товары, контрагенты, документы, заявки
 // lic/{cid}               — до какого числа оплачена фирма (until, миллисекунды). Продлевает только владелец программы
 // lic/{cid}/pay/{id}       — история оплат (только владелец программы)
@@ -33,6 +34,22 @@ service cloud.firestore {
       let oldOk = resource == null || (resource.data.get('dn', -1) == today() && (isOrd || resource.data.get('t', '') == 'pin'));
       return key == 'seq' || ((isOrd || isDoc) && newOk && oldOk);
     }
+    // Права сотрудников (кроме руководителя) на данные фирмы
+    function staffWrite(cid, key) {
+      let r = get(/databases/$(db)/documents/companies/$(cid)/members/$(request.auth.uid)).data.role;
+      let del = request.resource.data.get('del', false) == true;
+      let nt = request.resource.data.get('t', '');
+      let ot = resource == null ? '' : resource.data.get('t', '');
+      let isDoc = key.matches('d_.*');
+      let whT = ['sale', 'ret', 'purch', 'retp', 'off'];
+      return r == 'acc'
+        || (r == 'agent' && agentWrite(key))
+        || (r == 'sales' && (agentWrite(key) || (key.matches('c_.*') && resource == null)))
+        || (r == 'sv' && (key == 'seq' || key == 'rem' || key.matches('o_.*') || key.matches('c_.*')
+              || (isDoc && (del || nt == 'pin') && (resource == null || ot == 'pin'))))
+        || (r == 'wh' && (key == 'seq' || key.matches('o_.*') || key.matches('p_.*')
+              || (isDoc && (del || nt in whT) && (resource == null || ot in whT))));
+    }
 
     match /users/{uid} {
       allow read, write: if signed() && request.auth.uid == uid;
@@ -47,14 +64,18 @@ service cloud.firestore {
         allow create: if signed() && request.auth.uid == uid
                       && request.resource.data.code == co(cid).code
                       && (request.resource.data.role == 'agent' || co(cid).owner == request.auth.uid);
-        allow update: if signed() && request.auth.uid == uid
+        allow update: if (signed() && request.auth.uid == uid
                       && request.resource.data.role == resource.data.role
-                      && request.resource.data.code == resource.data.code;
+                      && request.resource.data.code == resource.data.code)
+                    // руководитель назначает роль сотруднику
+                    || (owner(cid) && uid != request.auth.uid
+                      && request.resource.data.role in ['agent', 'sales', 'sv', 'acc', 'wh']
+                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role']));
         allow delete: if owner(cid) && uid != request.auth.uid;
       }
       match /rec/{key} {
         allow read: if member(cid) && paid(cid);
-        allow write: if paid(cid) && (owner(cid) || (member(cid) && agentWrite(key)));
+        allow write: if paid(cid) && (owner(cid) || (member(cid) && staffWrite(cid, key)));
       }
     }
 
