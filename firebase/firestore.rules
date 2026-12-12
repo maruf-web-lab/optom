@@ -5,6 +5,8 @@ rules_version = '2';
 // companies/{cid}/members — сотрудники фирмы: owner — руководитель, agent — доставщик, sales — агент,
 //                           sv — супервайзер, acc — бухгалтер, wh — завсклад
 // companies/{cid}/rec     — данные программы: товары, контрагенты, документы, заявки
+// companies/{cid}/x       — маршруты, визиты, планы, сдача денег, закрытие периода, сборка, заказы поставщикам
+// companies/{cid}/ph/{день}/p — фото полок
 // lic/{cid}               — до какого числа оплачена фирма (until, миллисекунды). Продлевает только владелец программы
 // lic/{cid}/pay/{id}       — история оплат (только владелец программы)
 // trials/{uid}            — человек уже брал бесплатные 5 дней
@@ -51,6 +53,31 @@ service cloud.firestore {
               || (isDoc && (del || nt in whT) && (resource == null || ot in whT))));
     }
 
+    // Закрытый период: номер последнего закрытого дня (-1 — ничего не закрыто)
+    function closedDn(cid) {
+      let c = /databases/$(db)/documents/companies/$(cid)/x/close;
+      return exists(c) ? get(c).data.get('dn', -1) : -1;
+    }
+    // Документ (d_) нельзя создать, изменить или удалить, если его дата в закрытом периоде
+    function periodOk(cid, key) {
+      let cl = closedDn(cid);
+      let nd = request.resource.data;
+      return !key.matches('d_.*') || cl < 0
+        || ((nd.get('del', false) == true || nd.get('dn', 0) > cl)
+            && (resource == null || resource.data.get('del', false) == true || resource.data.get('dn', 0) > cl));
+    }
+    function myRole(cid) { return get(/databases/$(db)/documents/companies/$(cid)/members/$(request.auth.uid)).data.role; }
+    // Данные модуля сотрудников
+    function xWrite(cid, key) {
+      let r = myRole(cid);
+      let mine = request.resource.data.get('by', '') == request.auth.uid
+                 && (resource == null || resource.data.get('uid', request.auth.uid) == request.auth.uid);
+      return (key.matches('v_.*') && mine && request.resource.data.get('uid', '') == request.auth.uid)
+        || (r == 'sv' && (key.matches('r_.*') || key.matches('pl_.*')))
+        || (r == 'acc' && (key == 'close' || key.matches('h_.*') || key.matches('pk_.*') || key.matches('po_.*')))
+        || (r == 'wh' && (key.matches('pk_.*') || key.matches('po_.*') || key.matches('inv_.*')));
+    }
+
     match /users/{uid} {
       allow read, write: if signed() && request.auth.uid == uid;
     }
@@ -75,7 +102,18 @@ service cloud.firestore {
       }
       match /rec/{key} {
         allow read: if member(cid) && paid(cid);
-        allow write: if paid(cid) && (owner(cid) || (member(cid) && staffWrite(cid, key)));
+        allow write: if paid(cid) && periodOk(cid, key) && (owner(cid) || (member(cid) && staffWrite(cid, key)));
+      }
+      match /x/{key} {
+        allow read: if member(cid) && paid(cid);
+        allow write: if paid(cid) && (owner(cid) || (member(cid) && xWrite(cid, key)));
+      }
+      match /ph/{day}/p/{id} {
+        allow read: if member(cid) && paid(cid);
+        allow create: if paid(cid) && member(cid)
+                      && request.resource.data.uid == request.auth.uid
+                      && request.resource.data.b is string && request.resource.data.b.size() < 500000;
+        allow delete: if owner(cid);
       }
     }
 
