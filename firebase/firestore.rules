@@ -7,6 +7,8 @@ rules_version = '2';
 // companies/{cid}/rec     — данные программы: товары, контрагенты, документы, заявки
 // companies/{cid}/x       — маршруты, визиты, планы, сдача денег, закрытие периода, сборка, заказы поставщикам
 // companies/{cid}/ph/{день}/p — фото полок
+// companies/{cid}/inbox   — заявки, которые магазины отправили по своей ссылке
+// shop/{ключ}, pubcat/{ключ} — что видит магазин по ссылке: его долг, акт сверки, заявки и каталог
 // lic/{cid}               — до какого числа оплачена фирма (until, миллисекунды). Продлевает только владелец программы
 // lic/{cid}/pay/{id}       — история оплат (только владелец программы)
 // trials/{uid}            — человек уже брал бесплатные 5 дней
@@ -73,9 +75,14 @@ service cloud.firestore {
       let mine = request.resource.data.get('by', '') == request.auth.uid
                  && (resource == null || resource.data.get('uid', request.auth.uid) == request.auth.uid);
       return (key.matches('v_.*') && mine && request.resource.data.get('uid', '') == request.auth.uid)
-        || (r == 'sv' && (key.matches('r_.*') || key.matches('pl_.*')))
-        || (r == 'acc' && (key == 'close' || key.matches('h_.*') || key.matches('pk_.*') || key.matches('po_.*')))
-        || (r == 'wh' && (key.matches('pk_.*') || key.matches('po_.*') || key.matches('inv_.*')));
+        || (r == 'sv' && (key.matches('r_.*') || key.matches('pl_.*') || key == 'shops'))
+        || (r == 'acc' && (key == 'close' || key == 'shops' || key.matches('h_.*') || key.matches('pk_.*')
+              || key.matches('po_.*') || key.matches('mv_.*') || key.matches('sal_.*')))
+        || (r == 'wh' && (key.matches('pk_.*') || key.matches('po_.*') || key.matches('inv_.*') || key.matches('mv_.*')));
+    }
+    // Публиковать данные для магазинов могут руководитель, бухгалтер и супервайзер
+    function shopStaff(cid) {
+      return owner(cid) || (member(cid) && myRole(cid) in ['acc', 'sv']);
     }
 
     match /users/{uid} {
@@ -108,6 +115,17 @@ service cloud.firestore {
         allow read: if member(cid) && paid(cid);
         allow write: if paid(cid) && (owner(cid) || (member(cid) && xWrite(cid, key)));
       }
+      match /inbox/{id} {
+        allow create: if paid(cid)
+                      && request.resource.data.k is string
+                      && exists(/databases/$(db)/documents/shop/$(request.resource.data.k))
+                      && get(/databases/$(db)/documents/shop/$(request.resource.data.k)).data.cid == cid
+                      && get(/databases/$(db)/documents/shop/$(request.resource.data.k)).data.pid == request.resource.data.pid
+                      && request.resource.data.lines is list && request.resource.data.lines.size() <= 300
+                      && request.resource.data.done == false;
+        allow read, update: if member(cid) && paid(cid);
+        allow delete: if owner(cid);
+      }
       match /ph/{day}/p/{id} {
         allow read: if member(cid) && paid(cid);
         allow create: if paid(cid) && member(cid)
@@ -117,6 +135,20 @@ service cloud.firestore {
       }
     }
 
+    match /shop/{token} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if signed() && shopStaff(request.resource.data.cid)
+                            && (resource == null || resource.data.cid == request.resource.data.cid);
+      allow delete: if signed() && shopStaff(resource.data.cid);
+    }
+    match /pubcat/{key} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if signed() && shopStaff(request.resource.data.cid)
+                            && (resource == null || resource.data.cid == request.resource.data.cid);
+      allow delete: if signed() && shopStaff(resource.data.cid);
+    }
     match /admins/{uid} {
       allow read: if signed() && request.auth.uid == uid;
       allow write: if false;
