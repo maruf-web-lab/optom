@@ -141,6 +141,7 @@
     x_pick: "Варақаи ҷамъоварӣ", x_inv: "Барӯйхатгирӣ", x_po: "Фармоишҳо ба таъминкунандагон", x_poe: "Фармоиш ба таъминкунанда", x_recon: "Муқоисаи рӯзонаи анбор",
   };
   const RV = {};
+  const TOOLH = [];
 
   const tools = () => {
     const c = cs();
@@ -172,6 +173,7 @@
       L.push(item("go:x_inv", "Барӯйхатгирӣ", "Аз нав ҳисоб кардани мол бо сканер"));
       L.push(item("go:x_recon", "Муқоисаи рӯзонаи анбор", "Фурӯш ва бақия аз рӯи ҳар мол"));
     }
+    for (const h of TOOLH) { try { const x = h(r); if (x) L.push(...[].concat(x)); } catch (e) { console.error(e); } }
     if (!L.length) return "";
     let low = "";
     if (r === "wh") {
@@ -775,5 +777,6 @@
   const tick = () => { try { xStart(); } catch (e) {} };
   const wait = () => { if (!O.d) return setTimeout(wait, 200); tick(); setInterval(tick, 5000); };
   wait();
-  window.OPTX = { X, RV, ACT, holdReason, agingOf, stockAt };
+  window.OPTX = { X, RV, ACT, VIEWS, ROLEOK, ACTROLE, TOOLH, holdReason, agingOf, stockAt, xget, xset, live, members, agentsSync, item, btn, form, bar, two, cs, role, is, today, fmtD, num, money, usd, toUsd, planOf, factOf, monthKey, collected, redraw, esc, WD, weekday };
+  const s2 = document.createElement("script"); s2.src = "ext2.js?v=1"; document.head.appendChild(s2);
 })();

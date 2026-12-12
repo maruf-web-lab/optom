@@ -141,6 +141,7 @@
     x_pick: "Yig‘ish varaqasi", x_inv: "Inventarizatsiya", x_po: "Taʼminotchilarga buyurtmalar", x_poe: "Taʼminotchiga buyurtma", x_recon: "Omborni kunlik solishtirish",
   };
   const RV = {};
+  const TOOLH = [];
 
   const tools = () => {
     const c = cs();
@@ -172,6 +173,7 @@
       L.push(item("go:x_inv", "Inventarizatsiya", "Skaner bilan tovarni qayta sanash"));
       L.push(item("go:x_recon", "Omborni kunlik solishtirish", "Har bir tovar bo‘yicha sotuv va qoldiq"));
     }
+    for (const h of TOOLH) { try { const x = h(r); if (x) L.push(...[].concat(x)); } catch (e) { console.error(e); } }
     if (!L.length) return "";
     let low = "";
     if (r === "wh") {
@@ -775,5 +777,6 @@
   const tick = () => { try { xStart(); } catch (e) {} };
   const wait = () => { if (!O.d) return setTimeout(wait, 200); tick(); setInterval(tick, 5000); };
   wait();
-  window.OPTX = { X, RV, ACT, holdReason, agingOf, stockAt };
+  window.OPTX = { X, RV, ACT, VIEWS, ROLEOK, ACTROLE, TOOLH, holdReason, agingOf, stockAt, xget, xset, live, members, agentsSync, item, btn, form, bar, two, cs, role, is, today, fmtD, num, money, usd, toUsd, planOf, factOf, monthKey, collected, redraw, esc, WD, weekday };
+  const s2 = document.createElement("script"); s2.src = "ext2.js?v=1"; document.head.appendChild(s2);
 })();
