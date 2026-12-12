@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Заказ товара</title>
+<script src="https://telegram.org/js/telegram-web-app.js" async></script>
+<style>
+:root{--bg:#f6f3f5;--card:#fff;--tx:#1d1a1c;--mut:#7a7078;--ac:#e0357a;--ac2:#fbe3ee;--line:#ece4e9;--neg:#c62f3c;--pos:#14894a}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--ac);color:#fff;padding:14px 16px 10px;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:18px}header small{opacity:.9}
+nav{display:flex;gap:4px;margin-top:10px;overflow-x:auto}
+nav button{flex:1;border:0;border-radius:10px;padding:8px 6px;background:rgba(255,255,255,.18);color:#fff;font:600 13px system-ui;white-space:nowrap}
+nav button.on{background:#fff;color:var(--ac)}
+main{padding:12px 12px 90px;max-width:720px;margin:0 auto}
+.card{background:var(--card);border-radius:14px;padding:12px 14px;margin:0 0 10px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.row .m{flex:1;min-width:0}.row .m div{font-weight:600}.row small{color:var(--mut)}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:34px;height:34px;border-radius:10px;border:0;background:var(--ac2);color:var(--ac);font:700 18px system-ui}
+.qty input{width:56px;height:34px;text-align:center;border:1px solid var(--line);border-radius:10px;font:600 15px system-ui}
+input,textarea,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font:15px system-ui;background:#fff}
+textarea{min-height:70px}label{display:block;margin:10px 0 4px;color:var(--mut);font-size:13px}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:13px;background:var(--ac);color:#fff;font:700 16px system-ui;margin-top:12px}
+.btn.lt{background:var(--ac2);color:var(--ac)}
+.grp{margin:14px 4px 4px;color:var(--mut);font:600 13px system-ui;text-transform:uppercase;letter-spacing:.03em}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px}.chip{border:0;border-radius:20px;padding:6px 12px;background:#fff;color:var(--tx);font:13px system-ui;white-space:nowrap}.chip.on{background:var(--ac);color:#fff}
+.big{font:800 26px system-ui}.neg{color:var(--neg)}.pos{color:var(--pos)}.mut{color:var(--mut)}
+.dis{opacity:.45}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}td.n,th.n{text-align:right;white-space:nowrap}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;z-index:6}
+.bar .m{flex:1}.bar .btn{width:auto;margin:0;padding:12px 18px}
+.badge{display:inline-block;border-radius:8px;padding:2px 8px;font:600 12px system-ui;background:var(--ac2);color:var(--ac)}.badge.g{background:#dff3e6;color:var(--pos)}.badge.o{background:#fdebd3;color:#b26a00}.badge.r{background:#f9dcdf;color:var(--neg)}
+.empty{text-align:center;color:var(--mut);padding:30px 10px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1d1a1c;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:9;max-width:90%}
+</style>
+</head>
+<body>
+<header><h1 id="co">…</h1><small id="who"></small><nav id="tabs" hidden></nav></header>
+<main id="app"><p class="empty" data-t="Загрузка…">Загрузка…</p></main>
+<div class="bar" id="bar" hidden><div class="m"><b id="bsum"></b><br><small class="mut" id="bcnt"></small></div><button class="btn" id="bgo"></button></div>
+<div id="toast" hidden></div>
+<script>
+"use strict";
+const FBC={apiKey:"AIzaSyD8JGj9mSZstWmRJAQL8j7cBq8V4lmAerI",authDomain:"optom-e07a9.firebaseapp.com",projectId:"optom-e07a9",storageBucket:"optom-e07a9.firebasestorage.app",messagingSenderId:"1032699466064",appId:"1:1032699466064:web:fd6dc50c829fb7ed6c1c55"};
+const LANG=(new URLSearchParams(location.search).get("l")||"ru").replace(/[^a-z]/g,"");
+const TR={
+uz:{"Загрузка…":"Yuklanmoqda…","Каталог":"Katalog","Корзина":"Savat","Долг и сверка":"Qarz va solishtirma","Мои заявки":"Buyurtmalarim","Поиск товара":"Tovarni qidirish","Все":"Hammasi","нет в наличии":"mavjud emas","Корзина пуста":"Savat bo‘sh","Дата доставки":"Yetkazib berish sanasi","Комментарий":"Izoh","Отправить заявку":"Buyurtmani yuborish","Оформить":"Rasmiylashtirish","позиций":"pozitsiya","Ваш долг":"Qarzingiz","Долга нет":"Qarz yo‘q","Переплата":"Ortiqcha to‘lov","Акт сверки":"Solishtirma dalolatnoma","Дата":"Sana","Документ":"Hujjat","Отгрузка":"Yuklab berish","Возврат":"Qaytarish","Оплата":"To‘lov","Начислено":"Hisoblangan","Оплачено":"To‘langan","Остаток":"Qoldiq","Новая":"Yangi","Отгружена":"Yuklab berildi","Отменена":"Bekor qilindi","Ждёт согласования":"Kelishuvni kutmoqda","Отправлена, ждёт обработки":"Yuborildi, ko‘rib chiqilmoqda","Заявок пока нет":"Hozircha buyurtma yo‘q","Заявка отправлена":"Buyurtma yuborildi","Ссылка недействительна или отключена. Обратитесь к поставщику.":"Havola yaroqsiz yoki o‘chirilgan. Yetkazib beruvchiga murojaat qiling.","Нет связи. Проверьте интернет и обновите страницу.":"Aloqa yo‘q. Internetni tekshiring va sahifani yangilang.","Не удалось отправить. Проверьте интернет.":"Yuborib bo‘lmadi. Internetni tekshiring.","Цены предварительные: окончательную сумму рассчитает поставщик.":"Narxlar taxminiy: yakuniy summani yetkazib beruvchi hisoblaydi.","Обновить":"Yangilash","Заявка":"Buyurtma","Итого":"Jami","сум":"so‘m","Поставщик приостановил приём заявок.":"Yetkazib beruvchi buyurtma qabul qilishni to‘xtatgan.","Лимит долга":"Qarz limiti","Телефон поставщика":"Yetkazib beruvchi telefoni","Добавлено в корзину":"Savatga qo‘shildi","Повторить":"Takrorlash","Товары из прошлой заявки добавлены в корзину":"Oldingi buyurtma tovarlari savatga qo‘shildi"},
+uzc:{"Загрузка…":"Юкланмоқда…","Каталог":"Каталог","Корзина":"Сават","Долг и сверка":"Қарз ва солиштирма","Мои заявки":"Буюртмаларим","Поиск товара":"Товарни қидириш","Все":"Ҳаммаси","нет в наличии":"мавжуд эмас","Корзина пуста":"Сават бўш","Дата доставки":"Етказиб бериш санаси","Комментарий":"Изоҳ","Отправить заявку":"Буюртмани юбориш","Оформить":"Расмийлаштириш","позиций":"позиция","Ваш долг":"Қарзингиз","Долга нет":"Қарз йўқ","Переплата":"Ортиқча тўлов","Акт сверки":"Солиштирма далолатнома","Дата":"Сана","Документ":"Ҳужжат","Отгрузка":"Юклаб бериш","Возврат":"Қайтариш","Оплата":"Тўлов","Начислено":"Ҳисобланган","Оплачено":"Тўланган","Остаток":"Қолдиқ","Новая":"Янги","Отгружена":"Юклаб берилди","Отменена":"Бекор қилинди","Ждёт согласования":"Келишувни кутмоқда","Отправлена, ждёт обработки":"Юборилди, кўриб чиқилмоқда","Заявок пока нет":"Ҳозирча буюртма йўқ","Заявка отправлена":"Буюртма юборилди","Ссылка недействительна или отключена. Обратитесь к поставщику.":"Ҳавола яроқсиз ёки ўчирилган. Етказиб берувчига мурожаат қилинг.","Нет связи. Проверьте интернет и обновите страницу.":"Алоқа йўқ. Интернетни текширинг ва саҳифани янгиланг.","Не удалось отправить. Проверьте интернет.":"Юбориб бўлмади. Интернетни текширинг.","Цены предварительные: окончательную сумму рассчитает поставщик.":"Нархлар тахминий: якуний суммани етказиб берувчи ҳисоблайди.","Обновить":"Янгилаш","Заявка":"Буюртма","Итого":"Жами","сум":"сўм","Поставщик приостановил приём заявок.":"Етказиб берувчи буюртма қабул қилишни тўхтатган.","Лимит долга":"Қарз лимити","Телефон поставщика":"Етказиб берувчи телефони","Добавлено в корзину":"Саватга қўшилди","Повторить":"Такрорлаш","Товары из прошлой заявки добавлены в корзину":"Олдинги буюртма товарлари саватга қўшилди"},
+tj:{"Загрузка…":"Боргирӣ…","Каталог":"Феҳрист","Корзина":"Сабад","Долг и сверка":"Қарз ва муқоиса","Мои заявки":"Дархостҳои ман","Поиск товара":"Ҷустуҷӯи мол","Все":"Ҳама","нет в наличии":"дар анбор нест","Корзина пуста":"Сабад холӣ аст","Дата доставки":"Санаи расонидан","Комментарий":"Шарҳ","Отправить заявку":"Фиристодани дархост","Оформить":"Расмӣ кардан","позиций":"мавқеъ","Ваш долг":"Қарзи шумо","Долга нет":"Қарз нест","Переплата":"Пардохти зиёдатӣ","Акт сверки":"Санади муқоиса","Дата":"Сана","Документ":"Ҳуҷҷат","Отгрузка":"Боркунӣ","Возврат":"Баргардонидан","Оплата":"Пардохт","Начислено":"Ҳисоб шуд","Оплачено":"Пардохт шуд","Остаток":"Бақия","Новая":"Нав","Отгружена":"Бор карда шуд","Отменена":"Бекор шуд","Ждёт согласования":"Интизори мувофиқа","Отправлена, ждёт обработки":"Фиристода шуд, интизори коркард","Заявок пока нет":"Ҳоло дархост нест","Заявка отправлена":"Дархост фиристода шуд","Ссылка недействительна или отключена. Обратитесь к поставщику.":"Пайванд нодуруст ё хомӯш аст. Ба таъминкунанда муроҷиат кунед.","Нет связи. Проверьте интернет и обновите страницу.":"Алоқа нест. Интернетро санҷед ва саҳифаро нав кунед.","Не удалось отправить. Проверьте интернет.":"Фиристодан нашуд. Интернетро санҷед.","Цены предварительные: окончательную сумму рассчитает поставщик.":"Нархҳо тахминӣ: маблағи ниҳоиро таъминкунанда ҳисоб мекунад.","Обновить":"Навсозӣ","Заявка":"Дархост","Итого":"Ҳамагӣ","сум":"сӯм","Поставщик приостановил приём заявок.":"Таъминкунанда қабули дархостҳоро қатъ кардааст.","Лимит долга":"Ҳадди қарз","Телефон поставщика":"Телефони таъминкунанда","Добавлено в корзину":"Ба сабад илова шуд","Повторить":"Такрор","Товары из прошлой заявки добавлены в корзину":"Моли дархости гузашта ба сабад илова шуд"}
+};
+const t=s=>(TR[LANG]&&TR[LANG][s])||s;
+document.documentElement.lang={uz:"uz",uzc:"uz-Cyrl",tj:"tg"}[LANG]||"ru";
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=s=>document.querySelector(s);
+const TOK=(location.hash||"").slice(1).replace(/[^A-Za-z0-9_-]/g,"");
+const S={shop:null,cat:null,tab:"cat",q:"",g:"",cart:{},date:"",note:""};
+const CK="optom_cart_"+TOK,SK="optom_sent_"+TOK;
+try{S.cart=JSON.parse(localStorage.getItem(CK)||"{}")||{}}catch(e){}
+const saveCart=()=>{try{localStorage.setItem(CK,JSON.stringify(S.cart))}catch(e){}};
+const sent=()=>{try{return JSON.parse(localStorage.getItem(SK)||"[]")}catch(e){return[]}};
+const fmt=(v,cur)=>cur==="USD"?(Math.round(v*100)/100).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+"$":Math.round(v).toLocaleString("ru-RU")+" "+t("сум");
+const qf=v=>(Math.round(v*1000)/1000).toLocaleString("ru-RU");
+const dd=s=>s?s.slice(8,10)+"."+s.slice(5,7)+"."+s.slice(2,4):"";
+const tomorrow=()=>{const d=new Date(Date.now()+864e5);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const toast=m=>{const e=$("#toast");e.textContent=m;e.hidden=!1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=!0,2200)};
+const price=it=>S.shop.cur==="USD"?(+it.p2||0):(+it.p1||0);
+const items=()=>(S.cat&&S.cat.items)||[];
+const byId=id=>items().find(i=>i.id===id);
+const cartN=()=>Object.keys(S.cart).filter(id=>S.cart[id]>0&&byId(id)).length;
+const cartSum=()=>Object.entries(S.cart).reduce((s,[id,q])=>{const it=byId(id);return s+(it?price(it)*q:0)},0);
+const ST={new:["Новая",""],hold:["Ждёт согласования","o"],done:["Отгружена","g"],cancel:["Отменена","r"]};
+function load(){
+  return new Promise((res,rej)=>{if(window.OFB)return res();const s=document.createElement("script");s.src="../fb.js?v=2";s.onload=res;s.onerror=rej;document.head.appendChild(s)});
+}
+async function boot(){
+  try{if(window.Telegram&&Telegram.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand()}}catch(e){}
+  if(!TOK)return fail(t("Ссылка недействительна или отключена. Обратитесь к поставщику."));
+  try{await load();OFB.init(FBC)}catch(e){return fail(t("Нет связи. Проверьте интернет и обновите страницу."))}
+  await refresh();
+}
+async function refresh(){
+  try{
+    const sh=await OFB.get("shop/"+TOK);
+    if(!sh||!sh.cid)return fail(t("Ссылка недействительна или отключена. Обратитесь к поставщику."));
+    S.shop=sh;
+    S.cat=await OFB.get("pubcat/"+sh.cat)||{items:[]};
+  }catch(e){return fail(t("Нет связи. Проверьте интернет и обновите страницу."))}
+  $("#co").textContent=S.shop.co||S.cat.co||"";
+  $("#who").textContent=S.shop.name||"";
+  document.title=(S.shop.co||"")+" — "+t("Заявка");
+  render();
+}
+function fail(m){$("#app").innerHTML=`<div class="card"><p>${esc(m)}</p></div>`;$("#tabs").hidden=!0;$("#bar").hidden=!0}
+function render(){
+  const n=cartN();
+  $("#tabs").hidden=!1;
+  $("#tabs").innerHTML=[["cat","Каталог"],["cart","Корзина"+(n?" ("+n+")":"")],["debt","Долг и сверка"],["ords","Мои заявки"]].map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?"on":""}">${esc(t(l.replace(/ \(\d+\)$/,"")))}${/\(\d+\)$/.test(l)?" ("+n+")":""}</button>`).join("");
+  const v={cat:vCat,cart:vCart,debt:vDebt,ords:vOrds}[S.tab]();
+  $("#app").innerHTML=v;
+  const bar=$("#bar");
+  if(S.tab==="cat"&&n){bar.hidden=!1;$("#bsum").textContent=fmt(cartSum(),S.shop.cur);$("#bcnt").textContent=n+" "+t("позиций");$("#bgo").textContent=t("Оформить");$("#bgo").dataset.a="tocart"}
+  else if(S.tab==="cart"&&n){bar.hidden=!1;$("#bsum").textContent=t("Итого")+": "+fmt(cartSum(),S.shop.cur);$("#bcnt").textContent=n+" "+t("позиций");$("#bgo").textContent=t("Отправить заявку");$("#bgo").dataset.a="send"}
+  else bar.hidden=!0;
+}
+const qtyBox=it=>{const q=S.cart[it.id]||0;return `<div class="qty">${q?`<button data-a="minus" data-id="${esc(it.id)}">−</button><input inputmode="decimal" data-q="${esc(it.id)}" value="${q}">`:""}<button data-a="plus" data-id="${esc(it.id)}">+</button></div>`};
+function vCat(){
+  const all=items(),groups=[...new Set(all.map(i=>i.g).filter(Boolean))].sort();
+  const q=S.q.trim().toLowerCase();
+  const list=all.filter(i=>(!S.g||i.g===S.g)&&(!q||(i.n+" "+i.g).toLowerCase().includes(q))).sort((a,b)=>(b.ok-a.ok)||(a.g||"").localeCompare(b.g||"")||a.n.localeCompare(b.n));
+  let h=`<input type="search" id="q" placeholder="${esc(t("Поиск товара"))}" value="${esc(S.q)}" style="margin-bottom:8px">`;
+  if(groups.length>1)h+=`<div class="chips"><button class="chip ${S.g?"":"on"}" data-g="">${esc(t("Все"))}</button>${groups.map(g=>`<button class="chip ${S.g===g?"on":""}" data-g="${esc(g)}">${esc(g)}</button>`).join("")}</div>`;
+  h+=`<div class="card">${list.map(i=>`<div class="row ${i.ok?"":"dis"}"><div class="m"><div>${esc(i.n)}</div><small>${fmt(price(i),S.shop.cur)} / ${esc(i.u||"")}${i.ok?"":" · "+esc(t("нет в наличии"))}</small></div>${i.ok?qtyBox(i):""}</div>`).join("")||`<p class="empty">—</p>`}</div>`;
+  return h;
+}
+function vCart(){
+  const ids=Object.keys(S.cart).filter(id=>S.cart[id]>0&&byId(id));
+  if(!ids.length)return `<div class="card"><p class="empty">${esc(t("Корзина пуста"))}</p></div>`;
+  if(!S.date)S.date=tomorrow();
+  return `<div class="card">${ids.map(id=>{const it=byId(id);return `<div class="row"><div class="m"><div>${esc(it.n)}</div><small>${fmt(price(it),S.shop.cur)} × ${qf(S.cart[id])} = <b>${fmt(price(it)*S.cart[id],S.shop.cur)}</b></small></div>${qtyBox(it)}</div>`}).join("")}</div>
+  <div class="card"><label>${esc(t("Дата доставки"))}</label><input type="date" id="dt" value="${esc(S.date)}"><label>${esc(t("Комментарий"))}</label><textarea id="nt">${esc(S.note)}</textarea><p class="mut" style="font-size:13px">${esc(t("Цены предварительные: окончательную сумму рассчитает поставщик."))}</p></div>`;
+}
+function vDebt(){
+  const s=S.shop,d=s.debt||{UZS:0,USD:0};
+  const line=(v,cur)=>Math.abs(v)<(cur==="USD"?.005:.5)?"":`<div class="big ${v>0?"neg":"pos"}">${v<0?"−":""}${fmt(Math.abs(v),cur)}</div>`;
+  const dl=line(d.UZS,"UZS")+line(d.USD,"USD");
+  let h=`<div class="card"><small class="mut">${esc(t(d.UZS>0.5||d.USD>0.005?"Ваш долг":(d.UZS<-0.5||d.USD<-0.005)?"Переплата":"Долга нет"))}</small>${dl||'<div class="big pos">0</div>'}${s.lim?`<small class="mut">${esc(t("Лимит долга"))}: ${fmt(s.lim,"USD")}</small>`:""}${s.ph?`<p class="mut" style="margin:8px 0 0">${esc(s.ph)}</p>`:""}</div>`;
+  const TN={sale:"Отгрузка",ret:"Возврат",pin:"Оплата"};
+  for(const a of s.act||[]){
+    h+=`<div class="card"><b>${esc(t("Акт сверки"))} · ${a.cur==="USD"?"$":esc(t("сум"))}</b><table><tr><th>${esc(t("Дата"))}</th><th>${esc(t("Документ"))}</th><th class="n">${esc(t("Начислено"))}</th><th class="n">${esc(t("Оплачено"))}</th><th class="n">${esc(t("Остаток"))}</th></tr>${a.rows.map(r=>`<tr><td>${dd(r.d)}</td><td>${esc(t(TN[r.t]||r.t))}${r.no?" №"+esc(r.no):""}</td><td class="n">${r.dt?fmt(r.dt,a.cur):""}</td><td class="n">${r.kt?fmt(r.kt,a.cur):""}</td><td class="n">${fmt(r.b,a.cur)}</td></tr>`).join("")}</table></div>`;
+  }
+  return h+`<button class="btn lt" data-a="refresh">${esc(t("Обновить"))}</button>`;
+}
+function vOrds(){
+  const ords=S.shop.ords||[],done=new Set(ords.map(o=>o.w).filter(Boolean));
+  const pend=sent().filter(x=>!done.has(x.id)&&Date.now()-x.ts<7*864e5);
+  let h="";
+  if(pend.length)h+=`<div class="card">${pend.map(x=>`<div class="row"><div class="m"><div>${dd(x.date)} · ${x.n} ${esc(t("позиций"))}</div><small>${fmt(x.sum,S.shop.cur)}</small></div><span class="badge o">${esc(t("Отправлена, ждёт обработки"))}</span></div>`).join("")}</div>`;
+  if(ords.length)h+=`<div class="card">${ords.map(o=>{const s=ST[o.st]||ST.new;return `<div class="row"><div class="m"><div>${esc(t("Заявка"))} №${esc(o.no)} · ${dd(o.date)}</div><small>${fmt(o.sum,o.cur)}</small></div><span class="badge ${s[1]}">${esc(t(s[0]))}</span></div>`}).join("")}</div>`;
+  if(!h)h=`<div class="card"><p class="empty">${esc(t("Заявок пока нет"))}</p></div>`;
+  const last=sent()[0];
+  if(last&&last.lines)h+=`<button class="btn lt" data-a="repeat">${esc(t("Повторить"))}</button>`;
+  return h+`<button class="btn lt" data-a="refresh">${esc(t("Обновить"))}</button>`;
+}
+function setQ(id,v){v=Math.max(0,Math.round(v*1000)/1000);if(v>0)S.cart[id]=v;else delete S.cart[id];saveCart();}
+async function send(){
+  const lines=Object.entries(S.cart).filter(([id,q])=>q>0&&byId(id)).map(([p,q])=>({p,q}));
+  if(!lines.length)return;
+  const dt=$("#dt"),nt=$("#nt");if(dt)S.date=dt.value;if(nt)S.note=nt.value.trim();
+  const b=$("#bgo");b.disabled=!0;
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  try{
+    await Promise.race([OFB.set("companies/"+S.shop.cid+"/inbox/"+id,{k:TOK,pid:S.shop.pid,lines,note:S.note.slice(0,300),date:S.date||tomorrow(),ts:Date.now(),done:!1,u:OFB.ts()}),new Promise((_,j)=>setTimeout(()=>j(new Error("timeout")),15000))]);
+    const s=sent();s.unshift({id,ts:Date.now(),date:S.date,n:lines.length,sum:cartSum(),lines});localStorage.setItem(SK,JSON.stringify(s.slice(0,20)));
+    S.cart={};S.note="";saveCart();S.tab="ords";toast(t("Заявка отправлена"));render();
+  }catch(e){toast(String(e&&e.code||e).includes("permission")?t("Поставщик приостановил приём заявок."):t("Не удалось отправить. Проверьте интернет."))}
+  b.disabled=!1;
+}
+document.addEventListener("click",e=>{
+  const tb=e.target.closest("[data-tab]");if(tb){S.tab=tb.dataset.tab;render();scrollTo(0,0);return}
+  const g=e.target.closest("[data-g]");if(g){S.g=g.dataset.g;render();return}
+  const a=e.target.closest("[data-a]");if(!a)return;
+  const id=a.dataset.id;
+  if(a.dataset.a==="plus"){setQ(id,(S.cart[id]||0)+1);render()}
+  else if(a.dataset.a==="minus"){setQ(id,(S.cart[id]||0)-1);render()}
+  else if(a.dataset.a==="tocart"){S.tab="cart";render();scrollTo(0,0)}
+  else if(a.dataset.a==="send")send();
+  else if(a.dataset.a==="refresh")refresh();
+  else if(a.dataset.a==="repeat"){const l=sent()[0];for(const x of l.lines||[])if(byId(x.p)&&byId(x.p).ok)S.cart[x.p]=x.q;saveCart();S.tab="cart";toast(t("Товары из прошлой заявки добавлены в корзину"));render()}
+});
+document.addEventListener("change",e=>{const q=e.target.dataset&&e.target.dataset.q;if(q!=null){setQ(q,parseFloat(String(e.target.value).replace(",","."))||0);render()}if(e.target.id==="dt")S.date=e.target.value;});
+document.addEventListener("input",e=>{if(e.target.id==="q"){S.q=e.target.value;clearTimeout(S.qt);S.qt=setTimeout(()=>{const p=e.target.selectionStart;render();const n=$("#q");n.focus();try{n.setSelectionRange(p,p)}catch(x){}},250)}if(e.target.id==="nt")S.note=e.target.value;});
+document.querySelectorAll("[data-t]").forEach(n=>n.textContent=t(n.dataset.t));
+boot();
+</script>
+</body>
+</html>
