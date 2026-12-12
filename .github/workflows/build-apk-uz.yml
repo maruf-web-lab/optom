@@ -9,6 +9,7 @@ on:
       - 'index.html'
       - 'sw.js'
       - 'ext.js'
+      - 'ext2.js'
 
 permissions:
   contents: write
