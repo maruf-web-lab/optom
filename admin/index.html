@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#e0357a">
+<title>ОПТОВИК — панель владельца</title>
+<link rel="icon" href="../icon-192.png">
+<style>
+:root{--p:#e0357a;--p2:#c9286b;--bg:#f6f2f5;--card:#fff;--tx:#241b22;--mut:#7d6f79;--ok:#14894a;--okbg:#e3f5ea;--warn:#b26a00;--warnbg:#fff1d6;--bad:#c62f3c;--badbg:#fde5e7;--ln:#eadfe6}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:linear-gradient(135deg,#ff7eb0,var(--p2));color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+header h1{font-size:18px;margin:0;flex:1}
+header button{background:#ffffff26;color:#fff;border:1px solid #ffffff60}
+main{max-width:980px;margin:0 auto;padding:14px}
+.card{background:var(--card);border-radius:16px;padding:14px;margin:0 0 12px;box-shadow:0 1px 2px #0000000d}
+h2{font-size:16px;margin:0 0 10px}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 4px}
+input,select{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--ln);border-radius:10px;background:#fff;color:var(--tx)}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:9px 14px;background:#f1e6ed;color:var(--p2);cursor:pointer}
+button.p{background:var(--p);color:#fff}
+button.sm{padding:6px 10px;font-size:13px}
+button.d{background:var(--badbg);color:var(--bad)}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.stat{background:var(--card);border-radius:14px;padding:10px 12px;cursor:pointer;border:2px solid transparent}
+.stat.on{border-color:var(--p)}
+.stat b{display:block;font-size:24px;line-height:1.2}
+.stat small{color:var(--mut)}
+.firm{border-top:1px solid var(--ln);padding:12px 0}
+.firm:first-child{border-top:0}
+.firm .top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.firm .nm{font-weight:700;font-size:16px}
+.mut{color:var(--mut);font-size:13px}
+.badge{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.g{background:var(--okbg);color:var(--ok)}.o{background:var(--warnbg);color:var(--warn)}.r{background:var(--badbg);color:var(--bad)}.n{background:#eee;color:#555}
+.acts{margin-top:8px}
+.hist{margin-top:8px;font-size:13px;background:#faf6f9;border-radius:10px;padding:8px 10px}
+.hist div{padding:3px 0;border-bottom:1px dashed var(--ln)}
+.hist div:last-child{border:0}
+.msg{min-height:20px;color:var(--bad);font-size:14px;margin-top:8px}
+.ok{color:var(--ok)}
+#dlg{position:fixed;inset:0;background:#0007;display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+#dlg[hidden]{display:none}
+#dlg>div{background:#fff;border-radius:16px;padding:16px;max-width:380px;width:100%}
+.login{max-width:380px;margin:40px auto}
+</style>
+</head>
+<body>
+<header><h1>ОПТОВИК — панель владельца</h1><button class="sm" id="out" hidden>Выйти</button></header>
+<main id="app"><p class="mut">Загрузка…</p></main>
+<div id="dlg" hidden><div id="dlgb"></div></div>
+<script>
+"use strict";
+const FBC={apiKey:"AIzaSyD8JGj9mSZstWmRJAQL8j7cBq8V4lmAerI",authDomain:"optom-e07a9.firebaseapp.com",projectId:"optom-e07a9",storageBucket:"optom-e07a9.firebasestorage.app",messagingSenderId:"1032699466064",appId:"1:1032699466064:web:fd6dc50c829fb7ed6c1c55"};
+const DAY=864e5,$=s=>document.querySelector(s),app=$("#app");
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dt=ms=>{if(!ms)return"—";const d=new Date(ms);return String(d.getDate()).padStart(2,"0")+"."+String(d.getMonth()+1).padStart(2,"0")+"."+d.getFullYear()};
+const dtt=ms=>ms?dt(ms)+" "+String(new Date(ms).getHours()).padStart(2,"0")+":"+String(new Date(ms).getMinutes()).padStart(2,"0"):"—";
+const ago=ms=>{if(!ms)return"не заходили";const d=Math.floor((Date.now()-ms)/DAY);return d<=0?"сегодня":d===1?"вчера":d+" дн. назад"};
+const sum=n=>Math.round(+n||0).toLocaleString("ru-RU");
+const phone=s=>s?"+"+String(s).replace(/\D/g,""):"";
+let S={firms:[],cfg:{},flt:"all",q:"",uid:""};
+
+function loadSdk(){return window.OFB?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement("script");s.src="../fb.js?v=2";s.onload=res;s.onerror=()=>rej(new Error("Не удалось загрузить модуль облака. Проверьте интернет."));document.head.appendChild(s)})}
+
+function loginView(m){
+  $("#out").hidden=true;
+  app.innerHTML=`<div class="card login"><h2>Вход для владельца программы</h2>
+  <p class="mut">Номер телефона и пароль — те же, что в ОПТОВИК.</p>
+  <label>Номер телефона</label><input id="ph" type="tel" inputmode="tel" placeholder="+998 90 123 45 67" autocomplete="username">
+  <label>Пароль</label><input id="pw" type="password" autocomplete="current-password">
+  <div class="row" style="margin-top:12px"><button class="p" id="go">Войти</button></div>
+  <div class="msg" id="lm">${esc(m||"")}</div></div>`;
+  $("#go").onclick=async()=>{
+    let t=$("#ph").value.replace(/\D/g,"");if(t.length===9)t="998"+t;
+    const pw=$("#pw").value;
+    if(t.length<9)return $("#lm").textContent="Введите номер телефона";
+    if(pw.length<6)return $("#lm").textContent="Пароль: минимум 6 символов";
+    $("#go").disabled=true;$("#lm").textContent="Подождите…";
+    try{await OFB.signIn(t+"@optom.app",pw)}catch(e){$("#lm").textContent=/invalid|wrong|not-found/.test(String(e&&e.code))?"Неверный номер или пароль":/too-many/.test(String(e&&e.code))?"Слишком много попыток. Подождите несколько минут.":"Ошибка: "+(e&&e.code||e);$("#go").disabled=false}
+  };
+  $("#pw").onkeydown=e=>{e.key==="Enter"&&$("#go").click()};
+}
+
+async function boot(){
+  try{await loadSdk();OFB.init(FBC)}catch(e){app.innerHTML=`<div class="card"><p class="msg">${esc(e.message)}</p></div>`;return}
+  OFB.onUser(async u=>{
+    if(!u)return loginView();
+    S.uid=u.uid;$("#out").hidden=false;
+    let isBoss=false;try{isBoss=!!(await OFB.get("admins/"+u.uid))}catch(e){}
+    if(!isBoss){app.innerHTML=`<div class="card"><h2>Нет доступа</h2><p>Вы вошли, но этот номер ещё не назначен владельцем программы.</p><p class="mut">Ваш код: <b style="user-select:all">${esc(u.uid)}</b></p><p class="mut">Владельца назначают в консоли Firebase: коллекция <b>admins</b>, документ с этим кодом.</p></div>`;return}
+    await reload();
+  });
+}
+
+async function reload(){
+  app.innerHTML='<p class="mut">Загрузка фирм…</p>';
+  try{
+    const [cos,lic,seen,cfg]=await Promise.all([OFB.getAll("companies"),OFB.getAll("lic"),OFB.getAll("seen"),OFB.get("cfg/app").catch(()=>null)]);
+    S.cfg=cfg||{};
+    const L={},SN={};lic.forEach(x=>L[x.id]=x.data);seen.forEach(x=>SN[x.id]=x.data);
+    const mem=await Promise.all(cos.map(c=>OFB.getAll("companies/"+c.id+"/members").catch(()=>[])));
+    S.firms=cos.map((c,i)=>{
+      const ms=mem[i]||[],own=ms.find(m=>m.data.role==="owner")||ms.find(m=>m.id===c.data.owner);
+      return{id:c.id,name:c.data.name||"(без названия)",created:c.data.created||0,owner:own?own.data.name:"",phone:own?own.data.phone:(L[c.id]&&L[c.id].phone)||"",members:ms.length,agents:ms.filter(m=>m.data.role==="agent").length,lic:L[c.id]||null,seen:SN[c.id]||null};
+    });
+    // фирмы, у которых осталась лицензия, а самой фирмы нет — не показываем
+    draw();
+  }catch(e){app.innerHTML=`<div class="card"><p class="msg">Не удалось загрузить: ${esc(e&&e.code||e&&e.message||e)}</p><button onclick="reload()">Повторить</button></div>`}
+}
+
+function status(f){
+  if(!f.lic||!f.lic.until)return{k:"none",t:"нет лицензии",c:"n",d:-1e9};
+  const d=Math.ceil((f.lic.until-Date.now())/DAY);
+  if(f.lic.until<=Date.now())return{k:"exp",t:"закончилась "+dt(f.lic.until),c:"r",d};
+  if(d<=3)return{k:"soon",t:"осталось "+d+" дн.",c:"o",d};
+  return{k:"ok",t:"до "+dt(f.lic.until),c:"g",d};
+}
+
+function draw(){
+  const fs=S.firms.map(f=>Object.assign(f,{st:status(f)}));
+  const cnt=k=>fs.filter(f=>k==="all"||f.st.k===k).length;
+  const order={exp:0,soon:1,none:2,ok:3};
+  let list=fs.filter(f=>S.flt==="all"||f.st.k===S.flt);
+  const q=S.q.trim().toLowerCase();
+  if(q)list=list.filter(f=>(f.name+" "+f.owner+" "+f.phone).toLowerCase().includes(q));
+  list.sort((a,b)=>order[a.st.k]-order[b.st.k]||a.st.d-b.st.d||a.name.localeCompare(b.name));
+  const st=(k,t)=>`<div class="stat ${S.flt===k?"on":""}" data-f="${k}"><b>${cnt(k)}</b><small>${t}</small></div>`;
+  app.innerHTML=`
+  <div class="stats" style="margin-bottom:12px">${st("all","всего фирм")}${st("ok","оплачено")}${st("soon","кончается ≤ 3 дн.")}${st("exp","закончилось")}${st("none","без лицензии")}</div>
+  <div class="card"><h2>Контакт для оплаты</h2><p class="mut">Это видят клиенты на экране блокировки и в профиле.</p>
+   <div class="row"><input id="ct" value="${esc(S.cfg.contact||"")}" placeholder="Например: Маъруф, +998 90 123 45 67 (Telegram)" style="flex:1;min-width:220px"><button class="p" id="cts">Сохранить</button></div><div class="msg" id="ctm"></div></div>
+  <div class="card"><div class="row" style="margin-bottom:6px"><input id="q" placeholder="Поиск: фирма, имя, телефон" value="${esc(S.q)}" style="flex:1;min-width:200px"><button id="rl">Обновить</button></div>
+   <div id="list">${list.length?list.map(firmHtml).join(""):'<p class="mut">Ничего не найдено</p>'}</div></div>`;
+  app.querySelectorAll(".stat").forEach(e=>e.onclick=()=>{S.flt=e.dataset.f;draw()});
+  $("#q").oninput=e=>{S.q=e.target.value;const p=e.target.selectionStart;draw();const n=$("#q");n.focus();n.setSelectionRange(p,p)};
+  $("#rl").onclick=reload;
+  $("#cts").onclick=async()=>{const v=$("#ct").value.trim();$("#ctm").textContent="Сохраняю…";try{await OFB.set("cfg/app",{contact:v,u:OFB.ts()},true);S.cfg.contact=v;$("#ctm").innerHTML='<span class="ok">Сохранено</span>'}catch(e){$("#ctm").textContent="Ошибка: "+(e&&e.code||e)}};
+  app.querySelectorAll("[data-ext]").forEach(b=>b.onclick=()=>extend(b.dataset.id,b.dataset.ext));
+  app.querySelectorAll("[data-off]").forEach(b=>b.onclick=()=>stop(b.dataset.off));
+  app.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>hist(b.dataset.h,b));
+}
+
+function firmHtml(f){
+  const s=f.st,sn=f.seen;
+  return`<div class="firm"><div class="top"><div><div class="nm">${esc(f.name)}</div>
+   <div class="mut">${esc(f.owner||"—")}${f.phone?" · "+esc(phone(f.phone)):""} · сотрудников: ${f.members}${f.agents?" (доставщиков "+f.agents+")":""}</div>
+   <div class="mut">Создана: ${dt(f.created)} · последний вход: ${ago(sn&&sn.t)}${sn&&sn.by?" ("+esc(sn.by)+")":""}</div></div>
+   <span class="badge ${s.c}">${esc(s.t)}</span></div>
+   <div class="row acts">
+    <button class="sm p" data-ext="m1" data-id="${f.id}">+1 месяц</button>
+    <button class="sm" data-ext="m3" data-id="${f.id}">+3 месяца</button>
+    <button class="sm" data-ext="y1" data-id="${f.id}">+1 год</button>
+    <button class="sm" data-ext="d5" data-id="${f.id}">+5 дней</button>
+    <button class="sm" data-ext="cu" data-id="${f.id}">До даты…</button>
+    <button class="sm" data-h="${f.id}">История оплат</button>
+    ${s.k==="ok"||s.k==="soon"?`<button class="sm d" data-off="${f.id}">Отключить</button>`:""}
+   </div><div id="h_${f.id}"></div></div>`;
+}
+
+const ADD={m1:["1 месяц",d=>{d.setMonth(d.getMonth()+1)}],m3:["3 месяца",d=>{d.setMonth(d.getMonth()+3)}],y1:["1 год",d=>{d.setFullYear(d.getFullYear()+1)}],d5:["5 дней",d=>{d.setDate(d.getDate()+5)}]};
+
+function ask(html){return new Promise(res=>{$("#dlgb").innerHTML=html+'<div class="row" style="justify-content:flex-end;margin-top:14px"><button id="dn">Отмена</button><button class="p" id="dy">Сохранить</button></div>';$("#dlg").hidden=false;
+ $("#dn").onclick=()=>{$("#dlg").hidden=true;res(null)};
+ $("#dy").onclick=()=>{const o={};$("#dlgb").querySelectorAll("input").forEach(i=>o[i.id]=i.value);$("#dlg").hidden=true;res(o)}})}
+
+async function extend(id,k){
+  const f=S.firms.find(x=>x.id===id);if(!f)return;
+  const base=Math.max(Date.now(),f.lic&&f.lic.until||0);
+  let until,label;
+  if(k==="cu"){
+    const r=await ask(`<h2>${esc(f.name)}</h2><label>Оплачено до (включительно)</label><input id="to" type="date" value="${new Date(base+30*DAY).toISOString().slice(0,10)}"><label>Сумма оплаты (можно пусто)</label><input id="sm" inputmode="decimal"><label>Заметка</label><input id="nt" placeholder="наличные / перевод на карту / …">`);
+    if(!r||!r.to)return;
+    const [y,m,d]=r.to.split("-").map(Number);until=new Date(y,m-1,d,23,59,0).getTime();label="до "+dt(until);
+    return save(f,until,label,r);
+  }
+  const d=new Date(base);ADD[k][1](d);until=d.getTime();label=ADD[k][0];
+  const r=await ask(`<h2>${esc(f.name)}</h2><p>Продлить на <b>${label}</b>: до <b>${dt(until)}</b></p><label>Сумма оплаты (можно пусто)</label><input id="sm" inputmode="decimal"><label>Заметка</label><input id="nt" placeholder="наличные / перевод на карту / …">`);
+  if(!r)return;
+  return save(f,until,label,r);
+}
+
+async function save(f,until,label,r){
+  const sm=parseFloat(String(r.sm||"").replace(/\s/g,"").replace(",","."))||0;
+  try{
+    await OFB.set("lic/"+f.id,{until,name:f.name,phone:f.phone||"",u:OFB.ts()},true);
+    await OFB.set("lic/"+f.id+"/pay/"+Date.now().toString(36),{at:OFB.ts(),add:label,until,sum:sm,note:r.nt||"",by:S.uid});
+    f.lic=Object.assign({},f.lic||{},{until});draw();
+  }catch(e){alert("Не удалось сохранить: "+(e&&e.code||e))}
+}
+
+async function stop(id){
+  const f=S.firms.find(x=>x.id===id);if(!f)return;
+  const r=await ask(`<h2>Отключить «${esc(f.name)}»?</h2><p>Программа у всех сотрудников этой фирмы сразу заблокируется. Данные сохранятся; включить снова можно продлением.</p><label>Причина (можно пусто)</label><input id="nt">`);
+  if(!r)return;
+  const until=Date.now()-1000;
+  try{await OFB.set("lic/"+f.id,{until,u:OFB.ts()},true);await OFB.set("lic/"+f.id+"/pay/"+Date.now().toString(36),{at:OFB.ts(),add:"отключено",until,sum:0,note:r.nt||"",by:S.uid});f.lic=Object.assign({},f.lic||{},{until});draw()}catch(e){alert("Не удалось: "+(e&&e.code||e))}
+}
+
+async function hist(id,btn){
+  const box=$("#h_"+id);if(box.innerHTML){box.innerHTML="";return}
+  box.innerHTML='<div class="hist">Загрузка…</div>';
+  try{const ps=(await OFB.getAll("lic/"+id+"/pay")).map(x=>x.data).sort((a,b)=>(b.at||0)-(a.at||0));
+    const tot=ps.reduce((s,p)=>s+(+p.sum||0),0);
+    box.innerHTML='<div class="hist">'+(ps.length?ps.map(p=>`<div>${dtt(p.at)} — <b>${esc(p.add)}</b>, до ${dt(p.until)}${p.sum?" · "+sum(p.sum):""}${p.note?" · "+esc(p.note):""}</div>`).join("")+(tot?`<div><b>Всего оплачено: ${sum(tot)}</b></div>`:""):"Оплат пока не было")+"</div>"}
+  catch(e){box.innerHTML='<div class="hist">Ошибка: '+esc(e&&e.code||e)+"</div>"}
+}
+
+$("#out").onclick=()=>OFB.signOut();
+boot();
+</script>
+</body>
+</html>
