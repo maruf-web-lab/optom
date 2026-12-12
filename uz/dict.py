@@ -1308,4 +1308,10 @@ D = {
 "Оклад, процент от отгрузок и бонус за план":"Maosh, yuklab berishlardan foiz va reja uchun bonus",
 "Магазинов с доступом:":"Kirish huquqi bor do‘konlar:",
 "Магазины сами заказывают по ссылке":"Do‘konlar havola orqali o‘zlari buyurtma beradi",
+# заявки доставщика на сегодня
+"Доставщику это недоступно. Можно: заявки на сегодня и оплаты от покупателей за сегодня.":"Yetkazib beruvchi uchun bu mumkin emas. Mumkin: bugungi buyurtmalar va bugungi xaridor to‘lovlari.",
+"Доставщик может менять только заявки на сегодня":"Yetkazib beruvchi faqat bugungi buyurtmalarni o‘zgartira oladi",
+"Агент может менять только заявки, созданные сегодня":"Agent faqat bugun yaratilgan buyurtmalarni o‘zgartira oladi",
+"Доставщик оформляет заявки только на сегодня":"Yetkazib beruvchi buyurtmani faqat bugungi sanaga rasmiylashtiradi",
+"Доставщик может создавать и менять заявки на сегодня и вносить оплаты от покупателей за сегодня. Остальное меняет руководитель.":"Yetkazib beruvchi bugungi buyurtmalarni yaratishi va o‘zgartirishi hamda bugungi xaridor to‘lovlarini kiritishi mumkin. Qolganini rahbar o‘zgartiradi.",
 }
