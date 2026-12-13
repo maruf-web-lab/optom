@@ -1314,4 +1314,11 @@ D = {
 "Агент может менять только заявки, созданные сегодня":"Agent faqat bugun yaratilgan buyurtmalarni o‘zgartira oladi",
 "Доставщик оформляет заявки только на сегодня":"Yetkazib beruvchi buyurtmani faqat bugungi sanaga rasmiylashtiradi",
 "Доставщик может создавать и менять заявки на сегодня и вносить оплаты от покупателей за сегодня. Остальное меняет руководитель.":"Yetkazib beruvchi bugungi buyurtmalarni yaratishi va o‘zgartirishi hamda bugungi xaridor to‘lovlarini kiritishi mumkin. Qolganini rahbar o‘zgartiradi.",
+"Сменить код":"Kodni almashtirish",
+"Сменить код приглашения? Старый код перестанет работать, по нему больше никто не войдёт. Сотрудники, которые уже в фирме, останутся.":"Taklif kodini almashtirasizmi? Eski kod ishlamay qoladi, u orqali endi hech kim kira olmaydi. Firmadagi xodimlar qoladi.",
+"Код приглашения изменён":"Taklif kodi almashtirildi",
+"Сотрудник удалён. Чтобы он не вошёл снова по старому коду, нажмите «Сменить код»":"Xodim o‘chirildi. U eski kod bilan qayta kirmasligi uchun «Kodni almashtirish» tugmasini bosing",
+"Показать пароль":"Parolni ko‘rsatish",
+"Скрыть пароль":"Parolni yashirish",
+"глазик: показать/скрыть пароль":"ko‘z: parolni ko‘rsatish/yashirish",
 }
