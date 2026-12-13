@@ -1321,4 +1321,8 @@ D = {
 "Показать пароль":"Parolni ko‘rsatish",
 "Скрыть пароль":"Parolni yashirish",
 "глазик: показать/скрыть пароль":"ko‘z: parolni ko‘rsatish/yashirish",
+"ниже себестоимости":"tannarxdan past",
+"Цена ниже себестоимости:":"Narx tannarxdan past:",
+"Цена ниже себестоимости — сохранить нельзя. Исправьте цены, выделенные красным.":"Narx tannarxdan past — saqlab bo‘lmaydi. Qizil bilan belgilangan narxlarni tuzating.",
+"В заявке есть цены ниже себестоимости (выделены красным). Всё равно сохранить?":"Buyurtmada tannarxdan past narxlar bor (qizil bilan belgilangan). Baribir saqlansinmi?",
 }
