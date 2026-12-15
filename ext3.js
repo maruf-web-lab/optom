@@ -451,4 +451,23 @@
     prMark();
     O.U(pt.deny);
   }, true);
+
+  /* ---------- Отчёт по покупателю/поставщику: Дата, Реализация, Оплата ---------- */
+  // Колонку «Долг» и строку начального долга в таблице не показываем (долг виден наверху).
+  // Реализация (поступление) — оранжевым, оплата — зелёным, между ними чёрная линия.
+  (function () {
+    const css = document.createElement("style");
+    css.textContent =
+      ".dtab .dhd,.dtab .drw{grid-template-columns:76px repeat(2,minmax(0,1fr))}" +
+      ".dtab .dhd>span:nth-child(4),.dtab .drw>span:nth-child(4),.dtab .drw.ob{display:none}" +
+      ".dtab .dhd>span:nth-child(2),.dtab .drw>span:nth-child(2),.dtab .drw>span:nth-child(2) span{color:#ef7d00}" +
+      ".dtab .dhd>span:nth-child(3),.dtab .drw>span:nth-child(3),.dtab .drw>span:nth-child(3) span{color:var(--ok)}" +
+      ".dtab .drw>span:nth-child(n) span.mut{color:var(--mut)}" +
+      ".dtab .drw>span:nth-child(2),.dtab .drw>span:nth-child(3){font-weight:600}" +
+      // чёрная линия между «Реализация» и «Оплата», через всю таблицу
+      ".dtab .dhd>span:nth-child(3){align-self:stretch;margin:-8px 0;padding:8px 0 8px 6px;border-left:1.5px solid var(--ink)}" +
+      ".dtab .drw>span:nth-child(3){align-self:stretch;margin:-10px 0;padding:10px 0 10px 6px;border-left:1.5px solid var(--ink)}" +
+      ".dtab .dhd>span:nth-child(2),.dtab .drw>span:nth-child(2){padding-right:6px}";
+    document.head.appendChild(css);
+  })();
 })();
