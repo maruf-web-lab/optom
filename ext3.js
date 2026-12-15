@@ -301,4 +301,62 @@
     cur.after(...[lk, acc].filter(Boolean));
   }
   new MutationObserver(() => { try { payOrder(); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
+
+  /* ---------- Заявка / продажа без остатка ---------- */
+  // Товара на складе меньше, чем в заявке или продаже: строка красная, сотрудник сохранить не может, руководитель — после подтверждения.
+  const STT = {
+    ru: { short: "не хватает", none: "нет на складе", deny: "Товара не хватает на складе — сохранить нельзя. Строки выделены красным. Сохранить может только руководитель.", ask: "Товара не хватает на складе (выделено красным). Всё равно сохранить?", yes: "Сохранить" },
+    uz: { short: "yetmaydi", none: "omborda yo'q", deny: "Omborda tovar yetmaydi — saqlab bo'lmaydi. Qatorlar qizil bilan belgilangan. Faqat rahbar saqlay oladi.", ask: "Omborda tovar yetmaydi (qizil bilan belgilangan). Baribir saqlansinmi?", yes: "Saqlash" },
+    uzc: { short: "етмайди", none: "омборда йўқ", deny: "Омборда товар етмайди — сақлаб бўлмайди. Қаторлар қизил билан белгиланган. Фақат раҳбар сақлай олади.", ask: "Омборда товар етмайди (қизил билан белгиланган). Барибир сақлансинми?", yes: "Сақлаш" },
+    tj: { short: "намерасад", none: "дар анбор нест", deny: "Мол дар анбор намерасад — сабт кардан мумкин нест. Сатрҳо бо сурх ишора шудаанд. Танҳо роҳбар сабт карда метавонад.", ask: "Мол дар анбор намерасад (бо сурх ишора шудааст). Бо вуҷуди ин сабт шавад?", yes: "Сабт" }
+  };
+  const st = STT[LANG] || STT.ru;
+  // только фирмы без 1С: в фирмах, связанных с 1С (Город и др.), ничего не меняется
+  const stkOn = () => { const l = O.l; return !!(l && (l.t === "ord" || l.t === "sale") && Array.isArray(l.lines)) && !is1c(); };
+  // недостача по товарам документа: { товар: сколько не хватает }
+  function stkShort() {
+    const l = O.l, res = {};
+    if (!stkOn()) return res;
+    const stock = (O.O().st) || {}, need = {}, own = {};
+    for (const s of l.lines) if (s && s.p) need[s.p] = (need[s.p] || 0) + (+s.q || 0);
+    if (l.t === "sale" && l.id) { // правка проведённой продажи: её товар уже списан
+      const old = (O.d.docs || []).find(x => x.id === l.id);
+      if (old && old.t === "sale") for (const s of old.lines || []) own[s.p] = (own[s.p] || 0) + (+s.q || 0);
+    }
+    for (const p in need) {
+      const have = (+stock[p] || 0) + (own[p] || 0);
+      if (need[p] > have + 1e-9) res[p] = { have, lack: need[p] - Math.max(have, 0) };
+    }
+    return res;
+  }
+  function stkMark() {
+    const fl = document.getElementById("fl");
+    if (!fl || !stkOn()) return;
+    const l = O.l, sh = stkShort(), rows = fl.querySelectorAll(".ln");
+    rows.forEach((row, a) => {
+      const s = l.lines[a], note = row.querySelector(".nm .note");
+      if (!s || !note) return;
+      const x = sh[s.p];
+      if (note.classList.contains("neg") !== !!x) note.classList.toggle("neg", !!x);
+      let tag = row.querySelector(".stk-lack");
+      const txt = x ? " · " + (x.have <= 0 ? st.none : st.short + " " + O.P(+x.lack.toFixed(3))) : "";
+      if (!tag && x) { tag = document.createElement("span"); tag.className = "note stk-lack"; tag.style.cssText = "color:var(--bad);font-weight:700"; note.after(tag); }
+      if (tag && tag.textContent !== txt) tag.textContent = txt;
+      if (row.classList.contains("stk-bad") !== !!x) row.classList.toggle("stk-bad", !!x);
+    });
+  }
+  new MutationObserver(() => { try { stkMark(); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
+  document.addEventListener("input", ev => { const t = ev.target; if (t && t.dataset && (t.dataset.lq !== undefined || t.dataset.lb !== undefined)) setTimeout(() => { try { stkMark(); } catch (e) {} }, 0); }, true);
+  let stkOk = null;
+  window.addEventListener("click", async ev => {
+    const b = ev.target && ev.target.closest && ev.target.closest('[data-a="savedoc"]');
+    if (!b || !stkOn()) return;
+    if (stkOk === O.l) { stkOk = null; return; } // руководитель уже подтвердил
+    if (!Object.keys(stkShort()).length) return;
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    stkMark();
+    const role = (O.X_rl && O.X_rl()) || "owner";
+    if (role !== "owner") { O.U(st.deny); return; }
+    if (await O.ut(st.ask, st.yes)) { stkOk = O.l; b.click(); }
+  }, true);
 })();
