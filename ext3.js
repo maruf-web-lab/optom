@@ -269,4 +269,25 @@
   setInterval(nbuLoad, 2 * 36e5);
   setInterval(nbuApply, 6e4);
   window.OPTNBU = { load: nbuLoad, apply: nbuApply, get: () => nbu };
+  /* ---------- Форма оплаты: порядок полей ---------- */
+  // Оплата от покупателя / поставщику: Дата, Курс → Покупатель (долг) → Сумма → Валюта → Касса (наличные/банк) → остальное.
+  function payOrder() {
+    const l = O.l;
+    if (!l || (l.t !== "pin" && l.t !== "pout")) return;
+    const box = document.getElementById("shC");
+    if (!box) return;
+    const q = k => box.querySelector('[data-f="' + k + '"]');
+    const pid = q("pid"), amt = q("amt"), cur = q("cur"), acc = q("acc");
+    if (!pid || !amt || !cur || !acc) return;
+    const lab = el => { const p = el.previousElementSibling; return p && p.tagName === "LABEL" ? p : null; };
+    const after = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const debt = box.querySelector("#fdebt");
+    const anchor = debt && after(pid, debt) ? debt : pid;
+    if (after(anchor, amt) && after(amt, cur) && after(cur, acc) && anchor.nextElementSibling === lab(amt)) return; // уже по порядку
+    const la = lab(amt), lc = lab(cur), lk = lab(acc);
+    anchor.after(...[la, amt].filter(Boolean));
+    amt.after(...[lc, cur].filter(Boolean));
+    cur.after(...[lk, acc].filter(Boolean));
+  }
+  new MutationObserver(() => { try { payOrder(); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
 })();
