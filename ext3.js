@@ -359,4 +359,96 @@
     if (role !== "owner") { O.U(st.deny); return; }
     if (await O.ut(st.ask, st.yes)) { stkOk = O.l; b.click(); }
   }, true);
+
+  /* ---------- Заявка: цена из прошлых отгрузок покупателю ---------- */
+  // Новая строка заявки получает цену последней продажи этого товара этому покупателю.
+  // Нет истории — поле «Цена» пустое, серым подсказан прайс. Только фирмы без 1С.
+  const PRT = {
+    ru: { hint: "прайс", need: "укажите цену", deny: "В заявке есть товары без цены. Укажите цену (поле выделено красным).", last: "последняя цена" },
+    uz: { hint: "prays", need: "narxni kiriting", deny: "Buyurtmada narxsiz tovarlar bor. Narxni kiriting (qizil bilan belgilangan).", last: "oxirgi narx" },
+    uzc: { hint: "прайс", need: "нархни киритинг", deny: "Буюртмада нархсиз товарлар бор. Нархни киритинг (қизил билан белгиланган).", last: "охирги нарх" },
+    tj: { hint: "нархнома", need: "нархро ворид кунед", deny: "Дар фармоиш моли бе нарх ҳаст. Нархро ворид кунед (бо сурх ишора шудааст).", last: "нархи охирин" }
+  };
+  const pt = PRT[LANG] || PRT.ru;
+  const prOn = () => { const l = O.l; return !!(l && l.t === "ord" && Array.isArray(l.lines)) && !is1c(); };
+  const prSeen = new WeakMap();   // строка → "auto" | "man"
+  const prForms = new WeakSet();  // формы, где уже отмечены исходные строки
+  const prRound = (v, cur) => cur === "USD" ? Math.round(v * 100) / 100 : Math.round(v);
+  // последняя цена продажи товара покупателю в валюте заявки (0 — истории нет)
+  function lastPrice(pid, prod, cur, rate) {
+    if (!pid || !prod) return 0;
+    const l = O.l;
+    let same = null, any = null; // сначала — последняя продажа в той же валюте
+    for (const dc of O.d.docs || []) {
+      if (dc.t !== "sale" || dc.pid !== pid || (l && dc.id && dc.id === l.id)) continue;
+      const ln = (dc.lines || []).find(x => x.p === prod && +x.pr > 0);
+      if (!ln) continue;
+      const key = String(dc.date || "") + "|" + String(dc.ts || 0).padStart(15, "0");
+      const it = { key, pr: +ln.pr, cur: dc.cur || "UZS" };
+      if (!any || key > any.key) any = it;
+      if (it.cur === cur && (!same || key > same.key)) same = it;
+    }
+    const best = same || any;
+    if (!best) return 0;
+    const r = +rate || O.A() || 1;
+    let v = best.pr;
+    if (best.cur !== cur) v = cur === "USD" ? v / r : v * r;
+    return prRound(v, cur);
+  }
+  function prApply(all) {
+    if (!prOn()) return false;
+    const l = O.l;
+    if (!prForms.has(l)) { // строки, которые уже были при открытии (правка, копия), не трогаем
+      prForms.add(l);
+      for (const s of l.lines) if (s && !prSeen.has(s)) prSeen.set(s, "man");
+    }
+    let ch = false;
+    for (const s of l.lines) {
+      if (!s) continue;
+      const st = prSeen.get(s);
+      if (st === "man" || (st === "auto" && !all)) continue;
+      const v = lastPrice(l.pid, s.p, l.cur, l.rate);
+      prSeen.set(s, "auto");
+      if (+s.pr !== v) { s.pr = v; ch = true; }
+    }
+    return ch;
+  }
+  function prMark() {
+    const fl = document.getElementById("fl");
+    if (!fl || !prOn()) return;
+    const l = O.l;
+    fl.querySelectorAll("[data-lp]").forEach(inp => {
+      const a = +inp.dataset.lp, s = l.lines[a];
+      if (!s) return;
+      const empty = !(+s.pr > 0);
+      if (empty && inp.value !== "" && document.activeElement !== inp) inp.value = "";
+      let ph = "";
+      try { const b = +O.Bt(O.J(s.p), "ord", l.cur, +l.rate || O.A()); if (b > 0) ph = pt.hint + " " + O.P(prRound(b, l.cur)); } catch (e) {}
+      if (inp.placeholder !== ph) inp.placeholder = ph;
+      if (inp.classList.contains("bc") !== empty && empty) inp.classList.add("bc");
+      const bc = document.getElementById("bc" + a);
+      if (bc && empty && bc.textContent !== " · " + pt.need) bc.textContent = " · " + pt.need;
+    });
+  }
+  function prRun(all) {
+    if (!prOn()) return;
+    if (prApply(all)) { O.qt(); O.lt(); }
+    prMark();
+  }
+  new MutationObserver(() => { try { prRun(false); } catch (e) {} }).observe(document.body, { childList: true, subtree: true });
+  document.addEventListener("input", ev => {
+    const t = ev.target;
+    if (!t || !t.dataset || !prOn()) return;
+    if (t.dataset.lp !== undefined) { const s = O.l.lines[+t.dataset.lp]; if (s) prSeen.set(s, "man"); return; }
+    const f = t.dataset.f;
+    if (f === "pid" || f === "cur" || f === "rate") setTimeout(() => { try { prRun(true); } catch (e) {} }, 0);
+  });
+  window.addEventListener("click", ev => {
+    const b = ev.target && ev.target.closest && ev.target.closest('[data-a="savedoc"]');
+    if (!b || !prOn()) return;
+    if (!O.l.lines.some(s => s && !(+s.pr > 0))) return;
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    prMark();
+    O.U(pt.deny);
+  }, true);
 })();
