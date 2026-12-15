@@ -183,4 +183,90 @@
     return true;
   };
   if (!wrapStats()) { const w2 = setInterval(() => { if (wrapStats()) clearInterval(w2); }, 300); setTimeout(() => clearInterval(w2), 20000); }
+  /* ---------- Курс Миллий банка ---------- */
+  // Курс берёт GitHub с nbu.uz (физлица) в nbu-rates.json: продажа — курс программы, покупка — для информации.
+  // В фирмах, связанных с 1С, курс и его история приходят из 1С.
+  const RTT = {
+    ru: { t: "Курс Миллий банка", on: "на", sell: "Продажа", buy: "Покупка", cb: "ЦБ", used: "используется как курс программы", info: "для информации", c1: "Курс программы берётся из 1С. Курс Миллий банка — для сравнения.", auto: "Ставить курс Миллий банка автоматически", yes: "Вкл", no: "Выкл", hist: "Миллий банк по дням", date: "Дата", ch: "Изм.", wait: "Загружаю курс Миллий банка…", none: "Курс Миллий банка пока недоступен", set: "Курс Миллий банка: 1$ = " },
+    uz: { t: "Milliy bank kursi", on: "", sell: "Sotish", buy: "Sotib olish", cb: "MB", used: "dastur kursi sifatida ishlatiladi", info: "ma'lumot uchun", c1: "Dastur kursi 1C dan olinadi. Milliy bank kursi — taqqoslash uchun.", auto: "Milliy bank kursini avtomatik qo'yish", yes: "Yoq.", no: "O'ch.", hist: "Milliy bank kunlar bo'yicha", date: "Sana", ch: "O'zg.", wait: "Milliy bank kursi yuklanmoqda…", none: "Milliy bank kursi hozircha mavjud emas", set: "Milliy bank kursi: 1$ = " },
+    uzc: { t: "Миллий банк курси", on: "", sell: "Сотиш", buy: "Сотиб олиш", cb: "МБ", used: "дастур курси сифатида ишлатилади", info: "маълумот учун", c1: "Дастур курси 1С дан олинади. Миллий банк курси — таққослаш учун.", auto: "Миллий банк курсини автоматик қўйиш", yes: "Ёқ.", no: "Ўч.", hist: "Миллий банк кунлар бўйича", date: "Сана", ch: "Ўзг.", wait: "Миллий банк курси юкланмоқда…", none: "Миллий банк курси ҳозирча мавжуд эмас", set: "Миллий банк курси: 1$ = " },
+    tj: { t: "Қурби Миллий банк", on: "", sell: "Фурӯш", buy: "Харид", cb: "БМ", used: "ҳамчун қурби барнома истифода мешавад", info: "барои маълумот", c1: "Қурби барнома аз 1С гирифта мешавад. Қурби Миллий банк — барои муқоиса.", auto: "Қурби Миллий банкро худкор гузоштан", yes: "Фаъол", no: "Хомӯш", hist: "Миллий банк аз рӯи рӯзҳо", date: "Сана", ch: "Тағй.", wait: "Қурби Миллий банк бор мешавад…", none: "Қурби Миллий банк ҳоло дастрас нест", set: "Қурби Миллий банк: 1$ = " },
+  };
+  const rt = RTT[LANG] || RTT.ru;
+  const BASE = LANG === "ru" ? "./" : "../";
+  let nbu = null, nbuBusy = false;
+  const n0 = v => (Math.round(+v || 0)).toLocaleString("ru-RU");
+  const n2 = v => (+v || 0).toLocaleString("ru-RU", { maximumFractionDigits: 2 });
+  const dmy = s => String(s || "").split("-").reverse().join(".");
+  const is1c = () => { try { return O.d.prods.some(p => p.src === "1c"); } catch (e) { return false; } };
+  const canSet = () => { const r = O.X_rl(); return r === "owner" || r === "acc"; };
+  const cloudReady = () => { const c = cs(); return !c || (+c.since || 0) > 0; };
+
+  async function nbuLoad() {
+    if (nbuBusy) return;
+    nbuBusy = true;
+    try {
+      const r = await fetch(BASE + "nbu-rates.json?h=" + Math.floor(Date.now() / 36e5), { cache: "no-store" });
+      if (r.ok) { nbu = await r.json(); nbuApply(); }
+    } catch (e) {}
+    nbuBusy = false;
+  }
+  function nbuApply() {
+    const d = O.d;
+    if (!nbu || !d || !d.set || !(+nbu.sell > 0)) return;
+    if (is1c() || d.set.nbuOff || !canSet() || !cloudReady()) return;
+    if (d.set.nbuDate === nbu.date) return;
+    d.set.nbuDate = nbu.date;
+    const s = +nbu.sell;
+    if ((+d.set.rate || 0) !== s) {
+      d.set.rate = s;
+      if (!Array.isArray(d.rh)) d.rh = [];
+      d.rh.push({ ts: Date.now(), r: s, b: +nbu.buy || 0, src: "nbu" });
+      toast(rt.set + n0(s));
+    }
+    try { O.z(); O.L(); } catch (e) {}
+  }
+  function nbuBox() {
+    if (!nbu) { nbuLoad().then(() => { try { if (nbu) O.L(); } catch (e) {} }); return `<div class="box sm"><p class="note">${rt.wait}</p></div>`; }
+    const c1 = is1c(), d = O.d;
+    const days = Object.keys(nbu.hist || {}).sort().reverse().slice(0, 120);
+    const rows = days.map((k, i) => {
+      const v = nbu.hist[k], pv = days[i + 1] ? nbu.hist[days[i + 1]] : null, df = pv ? v[1] - pv[1] : 0;
+      return `<tr><td>${dmy(k)}</td><td class="n"><b>${n0(v[1])}</b></td><td class="n">${n0(v[0])}</td><td class="n mut">${n2(v[2])}</td><td class="n ${df > 0 ? "pos" : df < 0 ? "neg" : ""}">${df ? (df > 0 ? "+" : "−") + n0(Math.abs(df)) : ""}</td></tr>`;
+    }).join("");
+    const tog = !c1 && canSet() ? `<div class="bts"><span style="flex:1;align-self:center">${rt.auto}</span><button class="btn sm ${d.set.nbuOff ? "" : "p"}" data-nbuauto="1">${d.set.nbuOff ? rt.no : rt.yes}</button></div>` : "";
+    return `<div class="box"><p class="note">${rt.t} ${rt.on} ${dmy(nbu.date)}</p>
+      <p><b style="font-size:22px">${rt.sell}: ${n0(nbu.sell)} сум</b><br><span class="note">${c1 ? rt.info : rt.used}</span></p>
+      <p><b>${rt.buy}: ${n0(nbu.buy)} сум</b> <span class="note">— ${rt.info}</span>${+nbu.cb > 0 ? ` · <span class="note">${rt.cb}: ${n2(nbu.cb)}</span>` : ""}</p>
+      ${c1 ? `<p class="note">${rt.c1}</p>` : ""}${tog}</div>` +
+      (rows ? `<h3>${rt.hist}</h3><div class="scroll"><table><tr><th>${rt.date}</th><th class="n">${rt.sell}</th><th class="n">${rt.buy}</th><th class="n">${rt.cb}</th><th class="n">${rt.ch}</th></tr>${rows}</table></div>` : "");
+  }
+  document.addEventListener("click", e => {
+    const b = e.target && e.target.closest && e.target.closest("[data-nbuauto]");
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const d = O.d;
+    if (d.set.nbuOff) { delete d.set.nbuOff; delete d.set.nbuDate; } else d.set.nbuOff = 1;
+    try { O.z(); } catch (er) {}
+    nbuApply();
+    try { O.L(); } catch (er) {}
+  }, true);
+  const wrapRep = () => {
+    if (!O.V || !O.V.rep) return false;
+    if (O.V.rep.__nbu) return true;
+    const prev = O.V.rep;
+    const fn = function (st) {
+      const out = prev.apply(this, arguments);
+      if (st && st.k === "rateh") { try { return nbuBox() + out; } catch (e) { console.error(e); } }
+      return out;
+    };
+    fn.__nbu = true;
+    O.V.rep = fn;
+    return true;
+  };
+  if (!wrapRep()) { const w3 = setInterval(() => { if (wrapRep()) clearInterval(w3); }, 300); setTimeout(() => clearInterval(w3), 20000); }
+  setTimeout(nbuLoad, 15000);
+  setInterval(nbuLoad, 2 * 36e5);
+  setInterval(nbuApply, 6e4);
+  window.OPTNBU = { load: nbuLoad, apply: nbuApply, get: () => nbu };
 })();
