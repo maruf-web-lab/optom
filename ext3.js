@@ -271,6 +271,8 @@
   window.OPTNBU = { load: nbuLoad, apply: nbuApply, get: () => nbu };
   /* ---------- Форма оплаты: порядок полей ---------- */
   // Оплата от покупателя / поставщику: Дата, Курс → Покупатель (долг) → Сумма → Валюта → Касса (наличные/банк) → остальное.
+  // Сумма в новой оплате не подставляется автоматически.
+  const payNew = new WeakSet();
   function payOrder() {
     const l = O.l;
     if (!l || (l.t !== "pin" && l.t !== "pout")) return;
@@ -279,6 +281,15 @@
     const q = k => box.querySelector('[data-f="' + k + '"]');
     const pid = q("pid"), amt = q("amt"), cur = q("cur"), acc = q("acc");
     if (!pid || !amt || !cur || !acc) return;
+    // новая оплата: программа сама подставляет сумму долга — поле «Сумма» оставляем пустым (долг виден под покупателем)
+    if (!l.id && !payNew.has(l)) {
+      payNew.add(l);
+      try {
+        const b = l.pid ? O.ct(l.pid) : null, k = l.cur === "USD" ? 100 : 1;
+        const debt = b ? Math.round(Math.max(l.t === "pin" ? +b[l.cur] || 0 : -(+b[l.cur] || 0), 0) * k) / k : 0;
+        if (+l.amt > 0 && Math.abs(+l.amt - debt) < 1e-9) { l.amt = 0; amt.value = ""; }
+      } catch (e) {}
+    }
     const lab = el => { const p = el.previousElementSibling; return p && p.tagName === "LABEL" ? p : null; };
     const after = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
     const debt = box.querySelector("#fdebt");
