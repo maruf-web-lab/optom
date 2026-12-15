@@ -1,0 +1,29 @@
+name: Курс Миллий банка
+
+on:
+  schedule:
+    - cron: '20 0-12/2 * * *'   # каждые 2 часа с 05:20 до 17:20 по Ташкенту
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: nbu-rate
+
+jobs:
+  rate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Получить курс
+        run: python3 .github/nbu_rate.py
+      - name: Сохранить
+        run: |
+          if [ -n "$(git status --porcelain nbu-rates.json)" ]; then
+            git config user.name "optovik-bot"
+            git config user.email "optovik-bot@users.noreply.github.com"
+            git add nbu-rates.json
+            git commit -m "Курс Миллий банка"
+            git pull --rebase
+            git push
+          fi
