@@ -362,7 +362,7 @@
 
   /* ---------- Заявка: цена из прошлых отгрузок покупателю ---------- */
   // Новая строка заявки получает цену последней продажи этого товара этому покупателю.
-  // Нет истории — поле «Цена» пустое, серым подсказан прайс. Только фирмы без 1С.
+  // Нет истории — поле «Цена» пустое, серым подсказан прайс. Во всех фирмах (с 1С и без).
   const PRT = {
     ru: { hint: "прайс", need: "укажите цену", deny: "В заявке есть товары без цены. Укажите цену (поле выделено красным).", last: "последняя цена" },
     uz: { hint: "prays", need: "narxni kiriting", deny: "Buyurtmada narxsiz tovarlar bor. Narxni kiriting (qizil bilan belgilangan).", last: "oxirgi narx" },
@@ -370,7 +370,7 @@
     tj: { hint: "нархнома", need: "нархро ворид кунед", deny: "Дар фармоиш моли бе нарх ҳаст. Нархро ворид кунед (бо сурх ишора шудааст).", last: "нархи охирин" }
   };
   const pt = PRT[LANG] || PRT.ru;
-  const prOn = () => { const l = O.l; return !!(l && l.t === "ord" && Array.isArray(l.lines)) && !is1c(); };
+  const prOn = () => { const l = O.l; return !!(l && l.t === "ord" && Array.isArray(l.lines)); };
   const prSeen = new WeakMap();   // строка → "auto" | "man"
   const prForms = new WeakSet();  // формы, где уже отмечены исходные строки
   const prRound = (v, cur) => cur === "USD" ? Math.round(v * 100) / 100 : Math.round(v);
