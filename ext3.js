@@ -474,3 +474,4 @@
     document.head.appendChild(css);
   })();
 })();
+;(function(){try{var s=document.createElement("script");s.src=(window.OPTOM_PL==="ru"?"./":"../")+"ext4.js?v=1";document.head.appendChild(s)}catch(e){}})();
