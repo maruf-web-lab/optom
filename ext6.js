@@ -21,7 +21,14 @@
 
   // 1) прячем кнопку «Склад» в нижнем меню (CSS, чтобы не мигала при перерисовке)
   const st = document.createElement("style");
-  st.textContent = 'nav.tb button[data-tab="stock"]{display:none!important}';
+  st.textContent = 'nav.tb button[data-tab="stock"]{display:none!important}'
+    // крупные кнопки: оставшиеся пункты делят всю ширину нижней панели
+    + 'nav.tb{display:flex!important;align-items:stretch}'
+    + 'nav.tb button{flex:1 1 0;min-height:78px!important;padding:10px 2px 9px!important;gap:5px!important;font-size:14px!important;font-weight:600}'
+    + 'nav.tb svg{width:34px!important;height:34px!important;stroke-width:1.8!important}'
+    + 'nav.tb button.on:before{left:20%!important;right:20%!important;height:4px!important}'
+    + 'body{padding-bottom:calc(88px + env(safe-area-inset-bottom))}'
+    + '.fab{bottom:calc(94px + env(safe-area-inset-bottom))!important}';
   (document.head || document.documentElement).appendChild(st);
 
   // склад был доступен этой роли, если в меню есть кнопка «Склад»

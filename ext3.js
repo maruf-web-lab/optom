@@ -476,4 +476,4 @@
 })();
 ;(function(){try{var s=document.createElement("script");s.src=(window.OPTOM_PL==="ru"?"./":"../")+"ext4.js?v=1";document.head.appendChild(s)}catch(e){}})();
 ;(function(){try{var s=document.createElement("script");s.src=(window.OPTOM_PL==="ru"?"./":"../")+"ext5.js?v=1";document.head.appendChild(s)}catch(e){}})();
-;(function(){try{var s=document.createElement("script");s.src=(window.OPTOM_PL==="ru"?"./":"../")+"ext6.js?v=1";document.head.appendChild(s)}catch(e){}})();
+;(function(){try{var s=document.createElement("script");s.src=(window.OPTOM_PL==="ru"?"./":"../")+"ext6.js?v=2";document.head.appendChild(s)}catch(e){}})();
