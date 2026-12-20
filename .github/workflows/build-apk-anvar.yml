@@ -429,6 +429,15 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Optovik-ANVAR.apk"
           ls -la "$GITHUB_WORKSPACE/Optovik-ANVAR.apk"
 
+      - name: Сохранить APK в ветку apk-anvar
+        run: |
+          set -e
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -f Optovik-ANVAR.apk
+          git commit -m "APK ОПТОВИК ANVAR (сборка ${{ github.run_number }})"
+          git push origin HEAD:apk-anvar
+
       - uses: actions/upload-artifact@v4
         with:
           name: Optovik-ANVAR
