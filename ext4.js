@@ -15,6 +15,14 @@
   const LANG = window.OPTOM_PL || "ru";
   const TT = {
 "ru": {
+"paidC": "Отдано поставщику сразу, {c}",
+"uzsS": "сум",
+"fAll": "Все",
+"fS": "Сумовые",
+"fU": "Валютные",
+"needKind": "Укажите вид товара «{n}»: сумовой или валютный",
+"sep2": "Вторая валюта запишется отдельной оплатой и изменит долг в этой валюте.",
+"goSup": "Приход оформляется здесь: «+» → Приход товара",
 "goods": "Товары",
 "no": "№",
 "prod": "Товар",
@@ -105,6 +113,14 @@
 "thNote": "Тема сохраняется на этом телефоне."
 },
 "uz": {
+"paidC": "Taʼminotchiga darhol berilgan, {c}",
+"uzsS": "so‘m",
+"fAll": "Hammasi",
+"fS": "So‘mlik",
+"fU": "Valyutalik",
+"needKind": "«{n}» tovari turini tanlang: so‘mlik yoki valyutalik",
+"sep2": "Ikkinchi valyuta alohida to‘lov bo‘lib yoziladi va shu valyutadagi qarzni o‘zgartiradi.",
+"goSup": "Kirim shu yerda qilinadi: «+» → Tovar kirimi",
 "goods": "Tovarlar",
 "no": "№",
 "prod": "Tovar",
@@ -195,6 +211,14 @@
 "thNote": "Mavzu shu telefonda saqlanadi."
 },
 "uzc": {
+"paidC": "Таъминотчига дарҳол берилган, {c}",
+"uzsS": "сўм",
+"fAll": "Ҳаммаси",
+"fS": "Сўмлик",
+"fU": "Валюталик",
+"needKind": "«{n}» товари турини танланг: сўмлик ёки валюталик",
+"sep2": "Иккинчи валюта алоҳида тўлов бўлиб ёзилади ва шу валютадаги қарзни ўзгартиради.",
+"goSup": "Кирим шу ерда қилинади: «+» → Товар кирими",
 "goods": "Товарлар",
 "no": "№",
 "prod": "Товар",
@@ -285,6 +309,14 @@
 "thNote": "Мавзу шу телефонда сақланади."
 },
 "tj": {
+"paidC": "Ба таъминкунанда фавран дода шуд, {c}",
+"uzsS": "сӯм",
+"fAll": "Ҳама",
+"fS": "Сӯмӣ",
+"fU": "Асъорӣ",
+"needKind": "Навъи моли «{n}»-ро интихоб кунед: сӯмӣ ё асъорӣ",
+"sep2": "Асъори дуюм ҳамчун пардохти алоҳида сабт мешавад ва қарзро дар ҳамин асъор тағйир медиҳад.",
+"goSup": "Воридот дар ин ҷо сабт мешавад: «+» → Воридоти мол",
 "goods": "Молҳо",
 "no": "№",
 "prod": "Мол",
@@ -420,6 +452,7 @@
 .x4e input,.x4e select{width:100%;min-height:36px;padding:5px 7px;font-size:14px;border-radius:8px}.x4e input.a{text-align:right}
 .x4e .x{border:0;background:none;color:var(--bad);font-size:20px;line-height:1;padding:0}
 .x4chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}.x4chips button{border:1px dashed var(--pri);background:var(--card);color:var(--pri);border-radius:99px;padding:7px 11px;font:600 13px Inter,system-ui,sans-serif}
+.x4kp{display:flex;gap:6px;margin-top:4px}.x4kp button{border:1px solid var(--warn);background:var(--warnbg);color:var(--warn);border-radius:8px;padding:6px 9px;font:700 12px Inter,system-ui,sans-serif}
 .x4sum{margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--pri2);color:var(--prit);font-size:13.5px}
 .x4sum b{color:var(--ink)}
 .x4dlg{position:fixed;inset:0;z-index:44;background:#00000066;display:flex;align-items:flex-end;justify-content:center}
@@ -568,8 +601,10 @@ nav.tb button.on{color:${v.m === "two" ? B : A}}nav.tb button.on:before{backgrou
     const stockFab = a === "fab" && O.p.tab === "stock";
     if (a === "newprod" || stockFab) {
       ev.preventDefault(); ev.stopImmediatePropagation();
-      toast(t.onlyPurch);
-      if (stockFab && canProd()) { if (!$("#sh").hidden) O.at(); O.ga("purch", {}); }
+      if (stockFab && canProd()) { // приход — только в разделе «Поставщики»
+        const p = O.p; p.tab = "sup"; p.seg = "s"; p.cf = "all"; p.stack = [{ v: "sup" }]; p.q = "";
+        O.L(); scrollTo(0, 0); toast(t.goSup);
+      } else toast(t.onlyPurch);
       return;
     }
     if (a === "scnew") {
@@ -599,7 +634,18 @@ nav.tb button.on{color:${v.m === "two" ? B : A}}nav.tb button.on:before{backgrou
      3. ПРИХОД ТОВАРА — ТАБЛИЦЕЙ, КАК В 1С
      ===================================================================== */
   const isP = () => { const l = O.l; return !!(l && l.t === "purch" && Array.isArray(l.lines)); };
-  let fq = "";
+  let fq = "", fk = "";
+  const is1c = () => (O.d.prods || []).some(p => p.src === "1c");
+  // у товара ещё не указан вид — выбираем прямо в строке прихода
+  const kindPick = p => p && !p.cur && !is1c() ? `<span class="x4kp"><button data-x4k="UZS" data-id="${esc(p.id)}">${esc(t.pS)}</button><button data-x4k="USD" data-id="${esc(p.id)}">${esc(t.pU)}</button></span>` : "";
+  // смена валюты документа: цены пересчитываются, оплаты остаются каждая в своей валюте
+  function setCur(to) {
+    const l = O.l, from = l.cur;
+    if (to === from) return;
+    for (const s of l.lines) s.pr = rnd(conv(+s.pr || 0, from, to, rate()), to);
+    l.cur = to;
+    if (!(window.OPT7 && OPT7.swap(l)) && +l.paid) l.paid = rnd(conv(+l.paid, from, to, rate()), to);
+  }
 
   // распределение расходов: на единицу товара строки, в валюте документа (как X_pe в ядре)
   function expTotal(l) {
@@ -620,7 +666,8 @@ nav.tb button.on{color:${v.m === "two" ? B : A}}nav.tb button.on:before{backgrou
   }
   function debtHTML() {
     const l = O.l; if (!l.pid) return "";
-    const b = O.ct(l.pid), s = O.tt(b);
+    const b = O.ct(l.pid), s = O.tt(b), mx = window.OPT7 && OPT7.mixed(b);
+    if (mx) return esc(t.now + " " + mx);
     const parts = [];
     if (Math.abs(b.UZS) >= .5) parts.push(O.Z(Math.abs(b.UZS)));
     if (Math.abs(b.USD) >= .005) parts.push(O.y(Math.abs(b.USD)));
@@ -632,7 +679,7 @@ nav.tb button.on{color:${v.m === "two" ? B : A}}nav.tb button.on:before{backgrou
     const pu = perUnit(l, s);
     const info = [`${esc(t.stock)} ${O.P(st)} ${esc((p && p.u) || "")}`];
     if (pu > 0) info.push(`${esc(t.cost)} <b style="display:inline;font-size:inherit;color:var(--ink)">${O.C(rnd((+s.pr || 0) + pu, cu === "USD" ? "USD" : "UZS") , cu)}</b> ${esc(t.perU)}`);
-    return `<div class="x4r" data-row="${i}"><span class="no">${i + 1}</span><div class="nm"><b>${esc((p && p.n) || "?")}${kindBadge(p)}</b><small id="x4i${i}">${info.join(" · ")}</small></div>
+    return `<div class="x4r" data-row="${i}"><span class="no">${i + 1}</span><div class="nm"><b>${esc((p && p.n) || "?")}${kindBadge(p)}</b><small id="x4i${i}">${info.join(" · ")}</small>${kindPick(p)}</div>
 <input class="q" inputmode="decimal" data-x4q="${i}" value="${esc(fmtIn(s.q))}" placeholder="0" aria-label="${esc(t.qty)}">
 <input class="p" inputmode="decimal" data-x4p="${i}" value="${esc(fmtIn(s.pr))}" placeholder="0" aria-label="${esc(t.price)}">
 <input class="s" inputmode="decimal" data-x4s="${i}" value="${esc(fmtIn(rnd((+s.q || 0) * (+s.pr || 0), cu)))}" placeholder="0" aria-label="${esc(t.sum)}">
@@ -674,7 +721,7 @@ nav.tb button.on{color:${v.m === "two" ? B : A}}nav.tb button.on:before{backgrou
   }
   function resHTML() {
     const q = fq.trim().toLowerCase(), st = O.O().st || {}, l = O.l;
-    const L = (O.d.prods || []).filter(a => !q || (a.n + " " + (a.code || "") + " " + (a.g || "")).toLowerCase().includes(q)).sort((a, b) => a.n.localeCompare(b.n)).slice(0, q ? 30 : 6);
+    const L = (O.d.prods || []).filter(a => !fk || a.cur === fk).filter(a => !q || (a.n + " " + (a.code || "") + " " + (a.g || "")).toLowerCase().includes(q)).sort((a, b) => a.n.localeCompare(b.n)).slice(0, q ? 30 : 6);
     let h = L.map(a => `<button data-x4add="${esc(a.id)}"><span class="m">${esc(a.n)}${kindBadge(a)}<small>${esc(t.stock)} ${O.P(st[a.id] || 0)} ${esc(a.u || "")}</small></span><span class="mut">${(+O.Bt(a, "purch", l.cur, rate())) ? O.C(+O.Bt(a, "purch", l.cur, rate()), l.cur) : ""}</span><b style="color:var(--pri)">＋</b></button>`).join("");
     if (canProd()) h += `<button class="cr" data-x4new="1">${esc(q ? t.createQ.replace("{q}", fq.trim()) : t.createN)}</button>`;
     return h;
@@ -684,6 +731,7 @@ nav.tb button.on{color:${v.m === "two" ? B : A}}nav.tb button.on:before{backgrou
     const box = $("#shC"), l = O.l;
     if (!box || !isP()) return;
     if (!Array.isArray(l.exps)) l.exps = [];
+    const two = window.OPT7 && OPT7.init(l), cn = c => c === "USD" ? "$" : t.uzsS;
     const S = sups();
     const ae = document.activeElement, keep = ae && ae.id === "x4fq";
     box.innerHTML = `<div class="x4" id="x4p">
@@ -693,10 +741,11 @@ nav.tb button.on{color:${v.m === "two" ? B : A}}nav.tb button.on:before{backgrou
 <label>${esc(t.cur)}</label><div class="x4seg"><button data-x4cur="UZS" class="${l.cur === "UZS" ? "on" : ""}">${esc(t.uzs)}</button><button data-x4cur="USD" class="${l.cur === "USD" ? "on" : ""}">${esc(t.usd)}</button></div>
 <h3>${esc(t.goods)}</h3><div id="x4tbl">${tableHTML()}</div>
 <label>${esc(t.add)}</label><div class="x4row"><input id="x4fq" type="search" autocomplete="off" enterkeyhint="go" placeholder="${esc(t.find)}" value="${esc(fq)}"><button class="btn" data-x4scan="1">${esc(t.scan)}</button></div>
+<div class="x4seg" id="x4fk" style="margin-top:6px">${[["", t.fAll], ["UZS", t.fS], ["USD", t.fU]].map(([k, n]) => `<button data-x4fk="${k}" class="${fk === k ? "on" : ""}">${esc(n)}</button>`).join("")}</div>
 <div class="x4res" id="x4res">${resHTML()}</div>
 <h3>${esc(t.exps)}</h3><p class="note" style="margin:0 0 6px">${esc(t.expNote)}</p><div id="x4exp">${expHTML()}</div><div id="x4sum">${sumHTML()}</div>
 <h3>${esc((O.F && O.F.pout && O.F.pout.n) || t.acc)}</h3>
-<label>${esc(t.paid)}</label><div class="x4row"><input inputmode="decimal" data-x4f="paid" value="${esc(fmtIn(l.paid))}" placeholder="0"><button class="btn" data-x4all="1">${esc(t.all)}</button></div>
+<label>${esc(t.paidC.replace("{c}", cn(l.cur)))}</label><div class="x4row"><input inputmode="decimal" data-x4f="paid" value="${esc(fmtIn(l.paid))}" placeholder="0"><button class="btn" data-x4all="1">${esc(t.all)}</button></div>${two ? `<label>${esc(t.paidC.replace("{c}", cn(l.cur === "USD" ? "UZS" : "USD")))}</label><input inputmode="decimal" data-x4f="x2" value="${esc(fmtIn(l.x2))}" placeholder="0"><p class="note" style="margin:4px 0 0">${esc(t.sep2)}</p>` : ""}
 <label>${esc(t.acc)}</label><select data-x4f="acc">${Object.entries(O.ht).map(([c, n]) => `<option value="${c}" ${(l.acc || "cash") === c ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
 <label>${esc(t.due)}</label><input type="date" data-x4f="due" value="${esc(l.due || "")}"><p class="note" style="margin:4px 0 0">${esc(t.dueNote.replace("{n}", O.d.set.term || 14))}</p>
 <label>${esc(t.note)}</label><input data-x4f="note" value="${esc(l.note || "")}">
@@ -754,7 +803,7 @@ nav.tb button.on{color:${v.m === "two" ? B : A}}nav.tb button.on:before{backgrou
 
   // кнопки формы прихода
   window.addEventListener("click", async ev => {
-    const el = ev.target && ev.target.closest && ev.target.closest("[data-x4pc],[data-x4cur],[data-x4ns],[data-x4add],[data-x4new],[data-x4rm],[data-x4ea2],[data-x4erm],[data-x4all],[data-x4scan],[data-x4th],[data-x4tt]");
+    const el = ev.target && ev.target.closest && ev.target.closest("[data-x4pc],[data-x4cur],[data-x4k],[data-x4fk],[data-x4ns],[data-x4add],[data-x4new],[data-x4rm],[data-x4ea2],[data-x4erm],[data-x4all],[data-x4scan],[data-x4th],[data-x4tt]");
     if (!el) return;
     const D = el.dataset;
     if (D.x4pc && O.k) { O.k.cur = D.x4pc; pcSync(); return; }
@@ -767,12 +816,19 @@ nav.tb button.on{color:${v.m === "two" ? B : A}}nav.tb button.on:before{backgrou
     if (!isP()) return;
     const l = O.l;
     if (D.x4cur) {
-      const to = D.x4cur, from = l.cur;
-      if (to === from) return;
-      const r = rate();
-      for (const s of l.lines) s.pr = rnd(conv(+s.pr || 0, from, to, r), to);
-      if (+l.paid) l.paid = rnd(conv(+l.paid, from, to, r), to);
-      l.cur = to; draw(); return;
+      if (D.x4cur === l.cur) return;
+      setCur(D.x4cur); draw(); return;
+    }
+    if (D.x4fk !== undefined) {
+      fk = D.x4fk;
+      document.querySelectorAll("[data-x4fk]").forEach(b => b.classList.toggle("on", b.dataset.x4fk === fk));
+      redrawRes(); return;
+    }
+    if (D.x4k) {
+      const p = O.J(D.id);
+      if (!canProd()) { toast(t.noRight); return; }
+      if (p) { p.cur = D.x4k; O.z(); redrawTable(); redrawRes(); }
+      return;
     }
     if (D.x4ns !== undefined) { newSup(); return; }
     if (D.x4add) { addLine(D.x4add); toast(t.added + ((O.J(D.x4add) || {}).n || "")); return; }
@@ -806,10 +862,10 @@ nav.tb button.on{color:${v.m === "two" ? B : A}}nav.tb button.on:before{backgrou
     if (el.id === "x4fq") { fq = el.value; redrawRes(); return; }
     if (D.x4f) {
       const f = D.x4f;
-      l[f] = el.value;
+      l[f] = f === "x2" || f === "paid" ? num(el.value) : el.value;
       if (f === "pid") {
         const s = O.E(l.pid);
-        if (s && s.cur && s.cur !== l.cur && !l.lines.length) { l.cur = s.cur; draw(); return; }
+        if (s && s.cur && s.cur !== l.cur && !l.lines.length) { setCur(s.cur); draw(); return; }
         const d = $("#x4debt"); if (d) d.innerHTML = debtHTML();
       }
       if (f === "rate") { refreshCells(); redrawRes(); }
@@ -854,6 +910,10 @@ nav.tb button.on{color:${v.m === "two" ? B : A}}nav.tb button.on:before{backgrou
     if (!b || !isP()) return;
     const l = O.l;
     if (!l.lines.some(s => +s.q > 0)) { ev.preventDefault(); ev.stopImmediatePropagation(); toast(t.lines); return; }
+    if (!is1c()) {
+      const nk = l.lines.filter(s => +s.q > 0).map(s => O.J(s.p)).find(p => p && !p.cur);
+      if (nk) { ev.preventDefault(); ev.stopImmediatePropagation(); toast(t.needKind.replace("{n}", nk.n)); return; }
+    }
     const ex = (l.exps || []).filter(e => +e.a > 0);
     if (ex.some(e => !String(e.c || "").trim() && !e.k)) { ev.preventDefault(); ev.stopImmediatePropagation(); toast(t.expNoName); return; }
     const acc = l.xacc || (ex[0] && ex[0].acc) || "cash";
@@ -872,7 +932,7 @@ nav.tb button.on{color:${v.m === "two" ? B : A}}nav.tb button.on:before{backgrou
   function hook() {
     const sh = $("#sh"), box = $("#shC");
     if (!sh || sh.hidden || !box) return;
-    if (isP()) { if (!box.querySelector("#x4p")) { fq = ""; draw(); } }
+    if (isP()) { if (!box.querySelector("#x4p")) { fq = ""; fk = ""; draw(); } }
     else prodCard();
   }
   new MutationObserver(() => { try { hook(); } catch (e) { console.error(e); } }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
@@ -911,7 +971,7 @@ nav.tb button.on{color:${v.m === "two" ? B : A}}nav.tb button.on:before{backgrou
         close();
         if (isP()) {
           O.l.pid = s.id;
-          if (!O.l.lines.length && cur !== O.l.cur) O.l.cur = cur;
+          if (!O.l.lines.length && cur !== O.l.cur) setCur(cur);
           draw();
         }
         toast(t.supMade);
@@ -921,7 +981,7 @@ nav.tb button.on{color:${v.m === "two" ? B : A}}nav.tb button.on:before{backgrou
 
   function newProd(name, code) {
     if (!canProd()) return toast(t.noRight);
-    let cur = "";
+    let cur = fk;
     const groups = [...new Set((O.d.prods || []).map(p => p.g).filter(Boolean))];
     const wh = role() === "wh";
     const w = dlg(`<h2>${esc(t.npT)}</h2><label>${esc(t.name)}</label><input id="x4pn" value="${esc(name || "")}">
