@@ -778,5 +778,5 @@
   const wait = () => { if (!O.d) return setTimeout(wait, 200); tick(); setInterval(tick, 5000); };
   wait();
   window.OPTX = { X, RV, ACT, VIEWS, ROLEOK, ACTROLE, TOOLH, holdReason, agingOf, stockAt, xget, xset, live, members, agentsSync, item, btn, form, bar, two, cs, role, is, today, fmtD, num, money, usd, toUsd, planOf, factOf, monthKey, collected, redraw, esc, WD, weekday };
-  const s2 = document.createElement("script"); s2.src = "ext2.js?v=2"; document.head.appendChild(s2);
+  const s2 = document.createElement("script"); s2.src = "ext2.js?v=3"; document.head.appendChild(s2);
 })();

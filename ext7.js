@@ -11,10 +11,10 @@
   const O = window.OPT;
   if (!O || window.OPT7) return;
   const T = {
-    ru: { pay: "оплата", they: "должен нам", we: "мы должны", uzs: "сум", usd: "$", sum: "Сумма", got: "Получено денег сразу", two: "Можно заполнить одно поле или оба. Каждая сумма гасит долг в своей валюте.", sep: "Вторая валюта запишется отдельной оплатой и изменит долг в этой валюте.", linked: "Оплата во второй валюте", main: "Основной документ", nost: "Нет на складе: {n}. Сначала оформите приход: Поставщики → «+» → Приход товара.", empty: "На складе нет товаров. Сначала оформите приход: Поставщики → «+» → Приход товара.", used: "Нельзя: товар из этого документа уже продан — «{n}», остаток станет {q}.", right: "В документе есть оплата во второй валюте — изменить его может руководитель или бухгалтер" },
-    uz: { pay: "to‘lov", they: "bizdan qarzdor", we: "biz qarzdormiz", uzs: "so‘m", usd: "$", sum: "Summa", got: "Darhol olingan pul", two: "Bitta yoki ikkala maydonni to‘ldirish mumkin. Har bir summa o‘z valyutasidagi qarzni yopadi.", sep: "Ikkinchi valyuta alohida to‘lov bo‘lib yoziladi va shu valyutadagi qarzni o‘zgartiradi.", linked: "Ikkinchi valyutadagi to‘lov", main: "Asosiy hujjat", nost: "Omborda yo‘q: {n}. Avval kirim qiling: Taʼminotchilar → «+» → Tovar kirimi.", empty: "Omborda tovar yo‘q. Avval kirim qiling: Taʼminotchilar → «+» → Tovar kirimi.", used: "Mumkin emas: bu hujjatdagi tovar sotilgan — «{n}», qoldiq {q} bo‘lib qoladi.", right: "Hujjatda ikkinchi valyutada to‘lov bor — uni rahbar yoki buxgalter o‘zgartira oladi" },
-    uzc: { pay: "тўлов", they: "биздан қарздор", we: "биз қарздормиз", uzs: "сўм", usd: "$", sum: "Сумма", got: "Дарҳол олинган пул", two: "Битта ёки иккала майдонни тўлдириш мумкин. Ҳар бир сумма ўз валютасидаги қарзни ёпади.", sep: "Иккинчи валюта алоҳида тўлов бўлиб ёзилади ва шу валютадаги қарзни ўзгартиради.", linked: "Иккинчи валютадаги тўлов", main: "Асосий ҳужжат", nost: "Омборда йўқ: {n}. Аввал кирим қилинг: Таъминотчилар → «+» → Товар кирими.", empty: "Омборда товар йўқ. Аввал кирим қилинг: Таъминотчилар → «+» → Товар кирими.", used: "Мумкин эмас: бу ҳужжатдаги товар сотилган — «{n}», қолдиқ {q} бўлиб қолади.", right: "Ҳужжатда иккинчи валютада тўлов бор — уни раҳбар ёки бухгалтер ўзгартира олади" },
-    tj: { pay: "пардохт", they: "ба мо қарздор", we: "мо қарздорем", uzs: "сӯм", usd: "$", sum: "Маблағ", got: "Пули фавран гирифташуда", two: "Як ё ҳар ду майдонро пур кардан мумкин. Ҳар маблағ қарзро дар асъори худ мепӯшонад.", sep: "Асъори дуюм ҳамчун пардохти алоҳида сабт мешавад ва қарзро дар ҳамин асъор тағйир медиҳад.", linked: "Пардохт бо асъори дуюм", main: "Ҳуҷҷати асосӣ", nost: "Дар анбор нест: {n}. Аввал воридот кунед: Таъминкунандагон → «+» → Воридоти мол.", empty: "Дар анбор мол нест. Аввал воридот кунед: Таъминкунандагон → «+» → Воридоти мол.", used: "Мумкин нест: моли ин ҳуҷҷат фурӯхта шудааст — «{n}», бақия {q} мешавад.", right: "Дар ҳуҷҷат пардохт бо асъори дуюм ҳаст — онро роҳбар ё муҳосиб тағйир дода метавонад" }
+    ru: { pay: "оплата", they: "должен нам", we: "мы должны", uzs: "сум", usd: "$$$$$", sum: "Сумма", got: "Получено денег сразу", two: "Можно заполнить одно поле или оба. Каждая сумма гасит долг в своей валюте.", sep: "Вторая валюта запишется отдельной оплатой и изменит долг в этой валюте.", linked: "Оплата во второй валюте", main: "Основной документ", nost: "Нет на складе: {n}. Сначала оформите приход: Поставщики → «+» → Приход товара.", empty: "На складе нет товаров. Сначала оформите приход: Поставщики → «+» → Приход товара.", used: "Нельзя: товар из этого документа уже продан — «{n}», остаток станет {q}.", right: "В документе есть оплата во второй валюте — изменить его может руководитель или бухгалтер" },
+    uz: { pay: "to‘lov", they: "bizdan qarzdor", we: "biz qarzdormiz", uzs: "so‘m", usd: "$$$$$", sum: "Summa", got: "Darhol olingan pul", two: "Bitta yoki ikkala maydonni to‘ldirish mumkin. Har bir summa o‘z valyutasidagi qarzni yopadi.", sep: "Ikkinchi valyuta alohida to‘lov bo‘lib yoziladi va shu valyutadagi qarzni o‘zgartiradi.", linked: "Ikkinchi valyutadagi to‘lov", main: "Asosiy hujjat", nost: "Omborda yo‘q: {n}. Avval kirim qiling: Taʼminotchilar → «+» → Tovar kirimi.", empty: "Omborda tovar yo‘q. Avval kirim qiling: Taʼminotchilar → «+» → Tovar kirimi.", used: "Mumkin emas: bu hujjatdagi tovar sotilgan — «{n}», qoldiq {q} bo‘lib qoladi.", right: "Hujjatda ikkinchi valyutada to‘lov bor — uni rahbar yoki buxgalter o‘zgartira oladi" },
+    uzc: { pay: "тўлов", they: "биздан қарздор", we: "биз қарздормиз", uzs: "сўм", usd: "$$$$$", sum: "Сумма", got: "Дарҳол олинган пул", two: "Битта ёки иккала майдонни тўлдириш мумкин. Ҳар бир сумма ўз валютасидаги қарзни ёпади.", sep: "Иккинчи валюта алоҳида тўлов бўлиб ёзилади ва шу валютадаги қарзни ўзгартиради.", linked: "Иккинчи валютадаги тўлов", main: "Асосий ҳужжат", nost: "Омборда йўқ: {n}. Аввал кирим қилинг: Таъминотчилар → «+» → Товар кирими.", empty: "Омборда товар йўқ. Аввал кирим қилинг: Таъминотчилар → «+» → Товар кирими.", used: "Мумкин эмас: бу ҳужжатдаги товар сотилган — «{n}», қолдиқ {q} бўлиб қолади.", right: "Ҳужжатда иккинчи валютада тўлов бор — уни раҳбар ёки бухгалтер ўзгартира олади" },
+    tj: { pay: "пардохт", they: "ба мо қарздор", we: "мо қарздорем", uzs: "сӯм", usd: "$$$$$", sum: "Маблағ", got: "Пули фавран гирифташуда", two: "Як ё ҳар ду майдонро пур кардан мумкин. Ҳар маблағ қарзро дар асъори худ мепӯшонад.", sep: "Асъори дуюм ҳамчун пардохти алоҳида сабт мешавад ва қарзро дар ҳамин асъор тағйир медиҳад.", linked: "Пардохт бо асъори дуюм", main: "Ҳуҷҷати асосӣ", nost: "Дар анбор нест: {n}. Аввал воридот кунед: Таъминкунандагон → «+» → Воридоти мол.", empty: "Дар анбор мол нест. Аввал воридот кунед: Таъминкунандагон → «+» → Воридоти мол.", used: "Мумкин нест: моли ин ҳуҷҷат фурӯхта шудааст — «{n}», бақия {q} мешавад.", right: "Дар ҳуҷҷат пардохт бо асъори дуюм ҳаст — онро роҳбар ё муҳосиб тағйир дода метавонад" }
   };
   const t = T[window.OPTOM_PL || "ru"] || T.ru;
   const $ = s => document.querySelector(s);
@@ -83,7 +83,7 @@
   };
 
   const css = document.createElement("style");
-  css.textContent = ".x7h{display:none!important}.x7p .note{margin:4px 0 0}";
+  css.textContent = ".x7usd{font-weight:800!important;color:var(--ink)!important}.x7h{display:none!important}.x7p .note{margin:4px 0 0}";
   document.head.appendChild(css);
   const lab = el => { const p = el && el.previousElementSibling; return p && p.tagName === "LABEL" ? p : null; };
 
@@ -96,9 +96,9 @@
     const m = { [l.cur]: +l.amt || 0, [other(l.cur)]: +l.x2 || 0 };
     const w = document.createElement("div");
     w.className = "x7p";
-    w.innerHTML = `<div class="g2">${["UZS", "USD"].map(c => `<div><label>${esc(t.sum + ", " + cn(c))}</label><input inputmode="decimal" data-x7a="${c}" value="${shown(m[c])}" placeholder="0"></div>`).join("")}</div><p class="note">${esc(t.two)}</p>`;
+    w.innerHTML = `<div class="g2">${["UZS", "USD"].map(c => `<div><label${c === "USD" ? ' class="x7usd"' : ""}>${esc(t.sum + ", " + cn(c))}</label><input inputmode="decimal" data-x7a="${c}" value="${shown(m[c])}" placeholder="0"></div>`).join("")}</div><p class="note">${esc(t.two)}</p>`;
     cur.after(w);
-    total();
+    O.lt(); total(); // поле суммы очищено — итог внизу тоже
   }
   // продажа: «Получено денег сразу, сум» и «…, $»
   function docForm(l, box) {
@@ -116,8 +116,7 @@
   function labels(l, box) {
     const paid = box.querySelector('[data-f="paid"]'), row = paid && (paid.closest(".row2") || paid);
     const a = lab(row), b = box.querySelector("[data-x7l]");
-    if (a) a.textContent = t.got + ", " + cn(l.cur);
-    if (b) b.textContent = t.got + ", " + cn(other(l.cur));
+    for (const [e, c] of [[a, l.cur], [b, other(l.cur)]]) if (e) { e.textContent = t.got + ", " + cn(c); e.classList.toggle("x7usd", c === "USD"); }
   }
   // итог внизу формы: добавляем вторую валюту
   function total() {

@@ -731,7 +731,7 @@ nav.tb button.on{color:${v.m === "two" ? B : A}}nav.tb button.on:before{backgrou
     const box = $("#shC"), l = O.l;
     if (!box || !isP()) return;
     if (!Array.isArray(l.exps)) l.exps = [];
-    const two = window.OPT7 && OPT7.init(l), cn = c => c === "USD" ? "$" : t.uzsS;
+    const two = window.OPT7 && OPT7.init(l), lb = c => `<label${c === "USD" ? ' class="x7usd"' : ""}>${esc(t.paidC.split("{c}").join(c === "USD" ? "$$$$$" : t.uzsS))}</label>`;
     const S = sups();
     const ae = document.activeElement, keep = ae && ae.id === "x4fq";
     box.innerHTML = `<div class="x4" id="x4p">
@@ -745,7 +745,7 @@ nav.tb button.on{color:${v.m === "two" ? B : A}}nav.tb button.on:before{backgrou
 <div class="x4res" id="x4res">${resHTML()}</div>
 <h3>${esc(t.exps)}</h3><p class="note" style="margin:0 0 6px">${esc(t.expNote)}</p><div id="x4exp">${expHTML()}</div><div id="x4sum">${sumHTML()}</div>
 <h3>${esc((O.F && O.F.pout && O.F.pout.n) || t.acc)}</h3>
-<label>${esc(t.paidC.replace("{c}", cn(l.cur)))}</label><div class="x4row"><input inputmode="decimal" data-x4f="paid" value="${esc(fmtIn(l.paid))}" placeholder="0"><button class="btn" data-x4all="1">${esc(t.all)}</button></div>${two ? `<label>${esc(t.paidC.replace("{c}", cn(l.cur === "USD" ? "UZS" : "USD")))}</label><input inputmode="decimal" data-x4f="x2" value="${esc(fmtIn(l.x2))}" placeholder="0"><p class="note" style="margin:4px 0 0">${esc(t.sep2)}</p>` : ""}
+${lb(l.cur)}<div class="x4row"><input inputmode="decimal" data-x4f="paid" value="${esc(fmtIn(l.paid))}" placeholder="0"><button class="btn" data-x4all="1">${esc(t.all)}</button></div>${two ? `${lb(l.cur === "USD" ? "UZS" : "USD")}<input inputmode="decimal" data-x4f="x2" value="${esc(fmtIn(l.x2))}" placeholder="0"><p class="note" style="margin:4px 0 0">${esc(t.sep2)}</p>` : ""}
 <label>${esc(t.acc)}</label><select data-x4f="acc">${Object.entries(O.ht).map(([c, n]) => `<option value="${c}" ${(l.acc || "cash") === c ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
 <label>${esc(t.due)}</label><input type="date" data-x4f="due" value="${esc(l.due || "")}"><p class="note" style="margin:4px 0 0">${esc(t.dueNote.replace("{n}", O.d.set.term || 14))}</p>
 <label>${esc(t.note)}</label><input data-x4f="note" value="${esc(l.note || "")}">
